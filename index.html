@@ -20,22 +20,23 @@
       </div>
 
       <div class="hud">
-        <div class="stat">
+        <div class="stat stat-cash-wrap">
           <span class="stat-label">Cash</span>
           <strong class="stat-val cash" id="hud-cash">$175</strong>
+          <span id="cash-pop-slot" class="cash-pop-slot" aria-hidden="true"></span>
         </div>
         <div class="stat">
           <span class="stat-label">Net Worth</span>
           <strong class="stat-val" id="hud-nw">$175</strong>
         </div>
         <div class="stat">
-          <span class="stat-label">Day</span>
+          <span class="stat-label" id="hud-cal-label">M1 • Day</span>
           <strong class="stat-val" id="hud-day">1</strong>
         </div>
       </div>
 
       <div class="header-actions">
-        <button class="btn btn-primary btn-sm" id="btn-next-day">Next Day →</button>
+        <button class="btn btn-primary btn-sm" id="btn-next-day" title="Advance 1 day and collect +$5 daily cash">Next Day (+$5) →</button>
         <button class="btn btn-ghost btn-sm" id="btn-help" title="How to Play">?</button>
         <button class="btn btn-ghost btn-sm" id="btn-theme" title="Toggle theme">☀</button>
         <button class="btn btn-ghost btn-sm btn-reset-hdr" id="btn-reset" title="Start New Game / Reset All Progress">↺ <span class="btn-reset-text">New Game</span></button>
@@ -47,7 +48,7 @@
     </div>
 
     <nav class="tabs" role="tablist">
-      <button class="tab active" data-tab="shops">Shops</button>
+      <button class="tab active" data-tab="shops">Shops <span class="pill pill-show" id="show-badge" hidden>SHOW!</span></button>
       <button class="tab" data-tab="rip">Rip <span class="pill" id="rip-badge" hidden>1</span></button>
       <button class="tab" data-tab="binder">Binder <span class="pill" id="binder-count">0</span></button>
       <button class="tab" data-tab="grading">Grading <span class="pill" id="grade-badge" hidden>0</span></button>
@@ -119,11 +120,24 @@
       <button class="modal-close" data-close="modal-reset" aria-label="Close">✕</button>
       <h2 class="modal-title" id="reset-title">Start a New Game?</h2>
       <p class="muted" style="margin:0;">
-        This resets your cash, cards, milestones, and 1/1 status back to Day 1 ($175).
+        This resets your cash, cards, registry, milestones, and 1/1 status back to Day 1 ($175).
       </p>
       <div class="modal-footer">
         <button class="btn btn-ghost" data-close="modal-reset">Cancel</button>
         <button class="btn btn-danger" id="btn-confirm-reset">Start New Game</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Monthly Show Pack War Modal -->
+  <div class="modal-backdrop" id="modal-packwar" hidden>
+    <div class="modal modal-wide modal-packwar" role="dialog" aria-modal="true" aria-labelledby="pw-title">
+      <button class="modal-close" data-close="modal-packwar" aria-label="Close">✕</button>
+      <div class="pw-kicker">⚔ MONTHLY SHOW PACK WAR</div>
+      <h2 class="modal-title" id="pw-title" style="text-align:center;">Head-to-Head Rip</h2>
+      <div id="packwar-body"></div>
+      <div class="modal-footer" style="justify-content:center;">
+        <button class="btn btn-primary" data-close="modal-packwar">Back to Show Floor</button>
       </div>
     </div>
   </div>

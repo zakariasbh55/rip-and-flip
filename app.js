@@ -5,7 +5,14 @@
   const SAVE_KEY = "rip_and_flip_v1"; // preserves v1/v2 saves cleanly
   const IMG_CACHE_KEY = "rip_and_flip_img_cache_v2";
   const IMG_CACHE_V1_KEY = "rip_and_flip_img_cache_v1";
+  const DAILY_CASH = 5;
   const SHOW_FEE = 20;
+  const MONTH_LEN = 30;
+  const MONTHLY_SHOW_START_DAY = 28; // Days 28-30 of every 30-day month
+  const GRAB_BAG_PRICE = 20;
+  const GRAB_BAG_LIMIT = 3;
+  const PACK_WAR_PRICE = 15;
+  const SHOW_PACK_DISCOUNT = 0.80; // 20% off all packs during Monthly Show
   const IMG_NONE = "__NONE__";
 
   // Lookup maps
@@ -75,16 +82,90 @@
   const getPlayer = pid => PLAYER_MAP[pid];
   const getPar = key => PAR_MAP[key] || PAR_MAP.base;
   const hasPerk = id => state.unlocked.includes(id);
-  const isShowOpen = () => state.day % 3 === 0;
-  const showUnlockedToday = () => isShowOpen() && (hasPerk(4) || state.showPaidDay === state.day);
+  // Calendar & Monthly Mega Card Show helpers (30-day month; Show In Town on Days 28-30)
+  const monthNum = () => Math.floor((state.day - 1) / MONTH_LEN) + 1;
+  const dayInMonth = () => ((state.day - 1) % MONTH_LEN) + 1;
+  const isMonthlyShow = () => dayInMonth() >= MONTHLY_SHOW_START_DAY;
+  const monthlyDaysLeft = () => isMonthlyShow() ? (MONTH_LEN + 1 - dayInMonth()) : 0;
+  const daysUntilMonthlyShow = () => isMonthlyShow() ? 0 : (MONTHLY_SHOW_START_DAY - dayInMonth());
+  const isPopupShowOpen = () => state.day % 3 === 0;
+  const isShowOpen = () => isMonthlyShow() || isPopupShowOpen();
+  const showUnlockedToday = () => isMonthlyShow() || (isPopupShowOpen() && (hasPerk(4) || state.showPaidDay === state.day));
+  const packPrice = pk => isMonthlyShow() ? Math.max(4, Math.round(pk.price * SHOW_PACK_DISCOUNT)) : pk.price;
+  const packOhtaniChance = (pk, inShow = isMonthlyShow()) => (pk.ohtaniChance || 0) * (inShow ? 1.5 : 1);
 
-  // Dynamic perk-scaled economy parameters
-  const gradeFee = () => hasPerk(6) ? 18 : 30;
-  const gradeDays = () => hasPerk(8) ? 1 : 2;
+  // Dynamic perk-scaled economy parameters ($15 standard grading; $10 on-site Monthly Show special)
+  const gradeFee = () => {
+    if (isMonthlyShow()) return hasPerk(6) ? 8 : 10;
+    return hasPerk(6) ? 10 : 15;
+  };
+  const gradeDays = () => (hasPerk(8) || isMonthlyShow()) ? 1 : 2;
   const gradeCap = () => hasPerk(9) ? 8 : hasPerk(6) ? 5 : hasPerk(1) ? 3 : 1;
   const vaultPct = () => hasPerk(7) ? 0.90 : hasPerk(2) ? 0.86 : 0.83;
-  const showSingleCount = () => hasPerk(8) ? 6 : 4;
-  const packRelicChance = pk => (pk.id === "vaultbox" && hasPerk(9)) ? 0.22 : pk.relicChance;
+  const showSingleCount = () => isMonthlyShow() ? 8 : (hasPerk(8) ? 6 : 4);
+  const packRelicChance = (pk, inShow = isMonthlyShow()) => {
+    const base = (pk.id === "vaultbox" && hasPerk(9)) ? 0.22 : pk.relicChance;
+    return inShow ? Math.min(0.35, base * 1.5) : base;
+  };
+
+  function showCashPop(text) {
+    const slot = document.getElementById("cash-pop-slot");
+    if (!slot) return;
+    const el = document.createElement("span");
+    el.className = "cash-pop";
+    el.textContent = text;
+    slot.appendChild(el);
+    setTimeout(() => el.remove(), 1300);
+  }
+
+  function applyMonthlyShowBoost(odds) {
+    const numbered = new Set(["prism", "blue", "gold", "red", "super"]);
+    const res = odds.map(x => ({ ...x }));
+    const origTotal = res.reduce((s, x) => s + x.odd, 0);
+    let extra = 0;
+    res.forEach(x => {
+      if (numbered.has(x.key)) {
+        extra += x.odd; // 2x numbered parallel odds
+        x.odd *= 2;
+      } else if (x.key === "auto") {
+        const add = x.odd * 0.35; // 1.35x auto odds
+        extra += add;
+        x.odd += add;
+      }
+    });
+    const baseObj = res.find(x => x.key === "base");
+    if (baseObj) {
+      const take = Math.min(extra, Math.max(0, baseObj.odd - 12));
+      baseObj.odd -= take;
+      extra -= take;
+    }
+    if (extra > 0) {
+      const refObj = res.find(x => x.key === "refractor");
+      if (refObj) {
+        const take = Math.min(extra, Math.max(0, refObj.odd - 10));
+        refObj.odd -= take;
+        extra -= take;
+      }
+    }
+    const tot = res.reduce((s, x) => s + x.odd, 0);
+    if (tot > 0 && Math.abs(tot - origTotal) > 1e-6) {
+      const scale = origTotal / tot;
+      res.forEach(x => { x.odd *= scale; });
+    }
+    return res;
+  }
+
+  function ensureMonthlyState() {
+    const m = monthNum();
+    if (!state.monthlyShow || state.monthlyShow.month !== m) {
+      state.monthlyShow = {
+        month: m,
+        raffleClaimed: false,
+        grabBagsBought: 0,
+        packWarDay: 0
+      };
+    }
+  }
 
   // Safe image fallback chain for the stored 1/1 Shohei Ohtani Logoman Auto card photo
   window.RF_GRAIL_FALLBACK = function (img) {
@@ -161,9 +242,22 @@
     });
     s.binder = s.binder.filter(c => Boolean(PLAYER_MAP[c.pid]));
     s.grading = (s.grading || []).filter(g => s.binder.some(c => c.id === g.cardId));
-    if (!s.stats) s.stats = { packs: 0, sold: 0, trades: 0, bestPull: 0, relics: 0 };
+    // Persistent registry: keep every unique player ID ever pulled/acquired (even if sold or traded)
+    const regSet = new Set(Array.isArray(s.registry) ? s.registry.filter(id => Boolean(PLAYER_MAP[id])) : []);
+    s.binder.forEach(c => regSet.add(c.pid));
+    if (s.pendingPack && Array.isArray(s.pendingPack.cards) && Array.isArray(s.pendingPack.revealed)) {
+      s.pendingPack.cards.forEach((c, i) => {
+        if (s.pendingPack.revealed[i] && PLAYER_MAP[c.pid]) regSet.add(c.pid);
+      });
+    }
+    s.registry = [...regSet];
+    if (!s.stats) s.stats = { packs: 0, sold: 0, trades: 0, bestPull: 0, relics: 0, dailyEarned: 0 };
     if (typeof s.stats.relics !== "number") {
       s.stats.relics = s.binder.filter(c => getPar(c.parallel).relic).length;
+    }
+    if (typeof s.stats.dailyEarned !== "number") s.stats.dailyEarned = 0;
+    if (!s.monthlyShow || typeof s.monthlyShow !== "object") {
+      s.monthlyShow = { month: Math.floor(((s.day || 1) - 1) / MONTH_LEN) + 1, raffleClaimed: false, grabBagsBought: 0, packWarDay: 0 };
     }
     if (!Array.isArray(s.unlocked)) s.unlocked = [];
     if (!Array.isArray(s.gradeLog)) s.gradeLog = [];
@@ -274,8 +368,27 @@
       return { ok: true, amount: Math.round(val * pct), pct };
     }
     if (shopId === "show") {
-      if (!isShowOpen()) return { ok: false, reason: "Opens Day " + (state.day + (3 - (state.day % 3))), amount: 0 };
-      if (!showUnlockedToday()) return { ok: false, reason: "Pay $25 Entry", amount: 0 };
+      if (isMonthlyShow()) {
+        const b1 = state.showBounty && matchesTag(card, state.showBounty.key);
+        const b2 = state.showBounty2 && matchesTag(card, state.showBounty2.key);
+        const bountyHit = Boolean(b1 || b2);
+        let pct;
+        if (b1 && b2) pct = Math.max(state.showBounty.pct, state.showBounty2.pct);
+        else if (b1) pct = state.showBounty.pct;
+        else if (b2) pct = state.showBounty2.pct;
+        else if (!card.grade) {
+          // Dedicated Raw & Ungraded Buyer Tables at the Monthly Show (even commons under $20!)
+          pct = card.parallel === "base" ? 0.82 : 0.92;
+        } else {
+          pct = 0.90;
+        }
+        return { ok: true, amount: Math.max(1, Math.round(val * pct)), pct, bounty: bountyHit, rawDeal: !card.grade && !bountyHit };
+      }
+      if (!isPopupShowOpen()) {
+        const nextPop = state.day + (3 - (state.day % 3));
+        return { ok: false, reason: "Opens Day " + nextPop, amount: 0 };
+      }
+      if (!showUnlockedToday()) return { ok: false, reason: `Pay $${SHOW_FEE} Entry`, amount: 0 };
       const bountyHit = state.showBounty && matchesTag(card, state.showBounty.key);
       const pct = bountyHit ? state.showBounty.pct : 0.72;
       return { ok: true, amount: Math.max(1, Math.round(val * pct)), pct, bounty: bountyHit };
@@ -287,8 +400,25 @@
     return state.cash + state.binder.reduce((s, c) => s + getCardValue(c), 0);
   }
 
-  function getUniquePlayerIds() {
+  function recordRegistry(pid) {
+    if (!PLAYER_MAP[pid]) return;
+    if (!Array.isArray(state.registry)) state.registry = [];
+    if (!state.registry.includes(pid)) state.registry.push(pid);
+  }
+
+  function updateRegBadge() {
+    const el = document.getElementById("reg-count");
+    if (el) el.textContent = `${getUniquePlayerIds().size}/${TOTAL_PLAYERS}`;
+  }
+
+  function getOwnedPlayerIds() {
     return new Set(state.binder.map(c => c.pid));
+  }
+
+  function getUniquePlayerIds() {
+    const ids = new Set(Array.isArray(state.registry) ? state.registry : []);
+    state.binder.forEach(c => ids.add(c.pid));
+    return ids;
   }
 
   // ---------- Card Generation ----------
@@ -372,8 +502,8 @@
     return pick(stars);
   }
 
-  function pickPackParallel(packDef, player) {
-    const rChance = packRelicChance(packDef);
+  function pickPackParallel(packDef, player, inShowBoost = isMonthlyShow()) {
+    const rChance = packRelicChance(packDef, inShowBoost);
     if (rChance && Math.random() < rChance) {
       return rollWeighted(D.RELICS).key;
     }
@@ -427,7 +557,9 @@
         ? [{ key: "blue", odd: 26 }, { key: "gold", odd: 28 }, { key: "auto", odd: 26 }, { key: "red", odd: 15 }, { key: "super", odd: 5 }]
         : [{ key: "blue", odd: 20 }, { key: "gold", odd: 28 }, { key: "auto", odd: 29 }, { key: "red", odd: 17 }, { key: "super", odd: 6 }]
     };
-    return rollWeighted(oddsTable[packId] || D.PARALLELS).key;
+    const baseOdds = oddsTable[packId] || D.PARALLELS;
+    const finalOdds = inShowBoost ? applyMonthlyShowBoost(baseOdds) : baseOdds;
+    return rollWeighted(finalOdds).key;
   }
 
   // ---------- Daily Generators ----------
@@ -458,26 +590,43 @@
   }
 
   function rollShowContent() {
-    const b = pick(D.BOUNTIES);
-    state.showBounty = { key: b.key, label: b.label, pct: Number((1.10 + Math.random() * 0.15).toFixed(2)) };
+    const mega = isMonthlyShow();
+    const shuffled = [...D.BOUNTIES].sort(() => Math.random() - 0.5);
+    const b1 = shuffled[0];
+    const b2 = shuffled[1];
+    state.showBounty = {
+      key: b1.key,
+      label: b1.label,
+      pct: Number(((mega ? 1.20 : 1.10) + Math.random() * 0.15).toFixed(2))
+    };
+    state.showBounty2 = mega ? {
+      key: b2.key,
+      label: b2.label,
+      pct: Number((1.20 + Math.random() * 0.15).toFixed(2))
+    } : null;
+
     const singles = [];
     const nSingles = showSingleCount();
     for (let i = 0; i < nSingles; i++) {
       const pl = pick(PLAYERS);
-      const setName = Math.random() < 0.25 && pl.tier === "hof" ? "Vault Relic" : "2026 Topps Chrome";
+      const vaultRoll = mega ? 0.38 : 0.25;
+      const setName = Math.random() < vaultRoll && pl.tier === "hof" ? "Vault Relic" : "2026 Topps Chrome";
       let parKey;
-      if (Math.random() < 0.06) {
-        parKey = rollWeighted(D.RELICS.slice(0, 4)).key;
+      if (Math.random() < (mega ? 0.12 : 0.06)) {
+        parKey = rollWeighted(D.RELICS.slice(0, mega ? 6 : 4)).key;
       } else {
-        const parOdds = setName === "Vault Relic"
-          ? [{ key: "refractor", odd: 40 }, { key: "prism", odd: 30 }, { key: "blue", odd: 20 }, { key: "gold", odd: 10 }]
-          : [{ key: "base", odd: 35 }, { key: "refractor", odd: 30 }, { key: "prism", odd: 20 }, { key: "blue", odd: 10 }, { key: "gold", odd: 5 }];
+        const parOdds = mega
+          ? [{ key: "refractor", odd: 22 }, { key: "prism", odd: 28 }, { key: "blue", odd: 24 }, { key: "gold", odd: 17 }, { key: "auto", odd: 7 }, { key: "red", odd: 2 }]
+          : setName === "Vault Relic"
+            ? [{ key: "refractor", odd: 40 }, { key: "prism", odd: 30 }, { key: "blue", odd: 20 }, { key: "gold", odd: 10 }]
+            : [{ key: "base", odd: 35 }, { key: "refractor", odd: 30 }, { key: "prism", odd: 20 }, { key: "blue", odd: 10 }, { key: "gold", odd: 5 }];
         parKey = rollWeighted(parOdds).key;
       }
-      const grade = Math.random() < 0.3 ? pick([8, 9]) : null;
+      const grade = Math.random() < (mega ? 0.42 : 0.30) ? pick(mega ? [8, 9, 10] : [8, 9]) : null;
       const card = makeCard(pl.id, setName, parKey, grade, 0);
       const comp = getCardValue(card);
-      const price = Math.max(5, Math.round(comp * (0.72 + Math.random() * 0.14)));
+      const discMin = mega ? 0.66 : 0.72;
+      const price = Math.max(5, Math.round(comp * (discMin + Math.random() * 0.14)));
       singles.push({ card, price, sold: false });
     }
     state.showSingles = singles;
@@ -526,17 +675,20 @@
       theme: "dark",
       nextCardId: 1,
       binder: [],
+      registry: [],
       grading: [],
       gradeLog: [],
       pendingPack: null,
       trends: initTrends(),
       showBounty: null,
+      showBounty2: null,
       showSingles: [],
+      monthlyShow: { month: 1, raffleClaimed: false, grabBagsBought: 0, packWarDay: 0 },
       trades: [],
       unlocked: [],
       ohtaniLogomanPulled: false,
       introSeen: false,
-      stats: { packs: 0, sold: 0, trades: 0, bestPull: 0, relics: 0 }
+      stats: { packs: 0, sold: 0, trades: 0, bestPull: 0, relics: 0, dailyEarned: 0 }
     };
     rollShowContent();
     rollTrades();
@@ -995,8 +1147,8 @@
         body: `
           <ul class="intro-list">
             <li><span class="intro-ico">📦</span><div><strong>Buy &amp; Rip Sealed Packs:</strong> 9 pack tiers from $5 Opening Day Value Packs up to $200 Cosmic &amp; Pristine and the $300 Vault Hit Box. Commons rarely cover pack cost—hunt color parallels, On-Card Autos, and scarce numbered Game-Used Relics.</div></li>
-            <li><span class="intro-ico">💎</span><div><strong>Grade Selectively at PSA:</strong> Submit promising raw hits to PSA to chase Gem Mint 10 slabs (2.5x value). Watch out—PSA 7s and 8s can lose you money!</div></li>
-            <li><span class="intro-ico">📈</span><div><strong>Play Daily Comps &amp; Trades:</strong> Tap <strong>Next Day →</strong> to shift player market comps, refresh the Trade Floor (match trader wants for fairer deals), and advance grading turnaround.</div></li>
+            <li><span class="intro-ico">💎</span><div><strong>Grade Selectively at PSA ($15):</strong> Submit promising raw hits for $15 ($10 during Monthly Show Express!) to chase Gem Mint 10 slabs (2.6× value). Watch out—PSA 7s can lose you money!</div></li>
+            <li><span class="intro-ico">📈</span><div><strong>Daily Cash, Comps &amp; Trades:</strong> Every <strong>Next Day (+$5) →</strong> grants <strong>+$5 cash</strong>, shifts comps, refreshes the Trade Floor, and advances PSA grading.</div></li>
           </ul>`
       },
       {
@@ -1007,7 +1159,7 @@
           <ul class="intro-list">
             <li><span class="intro-ico">🏪</span><div><strong>Raw Deal Card Shack:</strong> Always open for instant cash—at stiff haircuts (62% on raw commons, 70% on parallels, Autos, Relics, and slabs).</div></li>
             <li><span class="intro-ico">🏛</span><div><strong>The Museum Vault:</strong> Rejects cards under $20, but pays <strong>83%–90% comp</strong> on graded slabs, numbered /99 or rarer, Autos, Game-Used Relics, and HOF Legends.</div></li>
-            <li><span class="intro-ico">🎟</span><div><strong>Bay Area Card Show:</strong> Opens every 3rd day ($20 entry until Rank 4). Offers rotating <strong>110%–125% Buyer Bounties</strong> and undervalued singles ready to grade or flip.</div></li>
+            <li><span class="intro-ico">🎪</span><div><strong>Card Shows:</strong> Pop-ups hit every 3rd day ($20 until Rank 4). <strong>Once a month (Days 28–30)</strong>, the FREE Mega Show rolls into town: <strong>20% off packs</strong>, <strong>2× numbered odds</strong>, Raw Buyers (82%/92%), Mystery Bags, Pack Wars, Free Raffle &amp; $10 Express Grading!</div></li>
           </ul>`
       },
       {
@@ -1093,6 +1245,10 @@
     document.getElementById("hud-cash").textContent = fmt(state.cash);
     document.getElementById("hud-nw").textContent = fmt(getNetWorth());
     document.getElementById("hud-day").textContent = state.day;
+    const calEl = document.getElementById("hud-cal-label");
+    if (calEl) calEl.textContent = `M${monthNum()} • D${dayInMonth()}/${MONTH_LEN}`;
+    const showBadge = document.getElementById("show-badge");
+    if (showBadge) showBadge.hidden = !isMonthlyShow();
     document.getElementById("rank-label").textContent = currentRankTitle();
     document.getElementById("binder-count").textContent = state.binder.length;
     document.getElementById("reg-count").textContent = `${getUniquePlayerIds().size}/${TOTAL_PLAYERS}`;
@@ -1114,18 +1270,105 @@
     document.getElementById("ticker-track").innerHTML = items + items;
   }
 
+  function getRawCommonsSellList() {
+    return state.binder.filter(c => !c.locked && !c.grade && c.parallel === "base" && !isInGrading(c.id));
+  }
+
   function renderShops() {
+    ensureMonthlyState();
+    const mega = isMonthlyShow();
     const showOpen = isShowOpen();
     const showPaid = showUnlockedToday();
-    const daysToShow = showOpen ? 0 : 3 - (state.day % 3);
+    const popDays = isPopupShowOpen() ? 0 : 3 - (state.day % 3);
+    const daysToMega = daysUntilMonthlyShow();
+    const daysLeft = monthlyDaysLeft();
+
+    let megaBanner = "";
+    if (mega) {
+      const rawCommons = getRawCommonsSellList();
+      const rawTotal = rawCommons.reduce((s, c) => s + getShopOffer(c, "show").amount, 0);
+      const bagsLeft = Math.max(0, GRAB_BAG_LIMIT - state.monthlyShow.grabBagsBought);
+      const raffleDone = Boolean(state.monthlyShow.raffleClaimed);
+      const warDone = state.monthlyShow.packWarDay === state.day;
+      const gFee = gradeFee();
+
+      megaBanner = `
+        <div class="mega-show-banner">
+          <div class="mega-show-top">
+            <div>
+              <span class="mega-kicker">🎪 Monthly Card Show • In Town!</span>
+              <h2>Month ${monthNum()} Bay Area Mega Show — ${daysLeft === 1 ? "FINAL DAY!" : `${daysLeft} Days Left`}</h2>
+              <div class="small muted">Free admission! Bounties: <strong class="good">${esc(state.showBounty.label)} (${Math.round(state.showBounty.pct * 100)}%)</strong>${state.showBounty2 ? ` &amp; <strong class="good">${esc(state.showBounty2.label)} (${Math.round(state.showBounty2.pct * 100)}%)</strong>` : ""}</div>
+            </div>
+            <button class="btn btn-sm ${state.shop === "show" ? "btn-good" : "btn-primary"}" data-select-shop="show">
+              ${state.shop === "show" ? "✓ Raw Buyers Active" : "Use Raw Buyer Tables →"}
+            </button>
+          </div>
+          <div class="mega-perks">
+            <span class="mega-perk">20% Off All Packs</span>
+            <span class="mega-perk">2× Numbered Parallel Odds</span>
+            <span class="mega-perk">1.5× Relic &amp; 1/1 Odds</span>
+            <span class="mega-perk">Raw Buyers: 82% Commons / 92% Hits</span>
+            <span class="mega-perk">On-Site PSA: $${gFee} • 1d Return</span>
+          </div>
+          <div class="show-attractions">
+            <div class="show-booth">
+              <div>
+                <h4>🎁 Free Door Prize Raffle</h4>
+                <div class="small muted">1 free spin every monthly show for $25–$100 cash, a free Chrome Hobby pack, or a numbered HOF/star card.</div>
+              </div>
+              <button class="btn btn-primary btn-sm" id="btn-show-raffle" ${raffleDone ? "disabled" : ""}>
+                ${raffleDone ? "Claimed This Month" : "Spin Free Raffle!"}
+              </button>
+            </div>
+            <div class="show-booth">
+              <div>
+                <h4>🎲 Mystery Grab Bag ($${GRAB_BAG_PRICE})</h4>
+                <div class="small muted">Guaranteed Refractor+, numbered color, Relic, HOF Legend, or pre-graded PSA slab. (${bagsLeft}/${GRAB_BAG_LIMIT} left this show)</div>
+              </div>
+              <button class="btn btn-primary btn-sm" id="btn-buy-grabbag" ${bagsLeft > 0 && !state.pendingPack && state.cash >= GRAB_BAG_PRICE ? "" : "disabled"}>
+                ${bagsLeft <= 0 ? "Sold Out" : state.pendingPack ? "Rip Open Pack First" : state.cash < GRAB_BAG_PRICE ? `Need $${GRAB_BAG_PRICE}` : `Buy Grab Bag ($${GRAB_BAG_PRICE})`}
+              </button>
+            </div>
+            <div class="show-booth">
+              <div>
+                <h4>⚔ Pack War Booth ($${PACK_WAR_PRICE})</h4>
+                <div class="small muted">Rip 1 card head-to-head vs. a booth dealer! Higher comp wins <strong>both</strong> cards (1× per show day).</div>
+              </div>
+              <button class="btn btn-primary btn-sm" id="btn-pack-war" ${!warDone && state.cash >= PACK_WAR_PRICE ? "" : "disabled"}>
+                ${warDone ? "Played Today" : state.cash < PACK_WAR_PRICE ? `Need $${PACK_WAR_PRICE}` : `Enter Pack War ($${PACK_WAR_PRICE})`}
+              </button>
+            </div>
+            <div class="show-booth">
+              <div>
+                <h4>💵 Raw Commons Buy Table</h4>
+                <div class="small muted">Unload all unlocked, ungraded base commons at <strong>82% comp</strong> (or Bounty%!) — ${rawCommons.length} card${rawCommons.length === 1 ? "" : "s"} (${fmt(rawTotal)}).</div>
+              </div>
+              <button class="btn btn-good btn-sm" id="btn-quicksell-raw" ${rawCommons.length > 0 ? "" : "disabled"}>
+                ${rawCommons.length > 0 ? `Sell ${rawCommons.length} Raw (${fmt(rawTotal)})` : "No Raw Commons"}
+              </button>
+            </div>
+          </div>
+        </div>`;
+    } else {
+      megaBanner = `
+        <div class="show-countdown-bar">
+          <div>
+            <strong>📅 Month ${monthNum()}, Day ${dayInMonth()}/${MONTH_LEN}</strong>
+            <span class="muted"> • Next <strong>Monthly Mega Card Show</strong> arrives in <strong class="accent">${daysToMega} day${daysToMega === 1 ? "" : "s"}</strong> (Days 28–30): 20% off packs, 2× numbered odds, Raw Buyers, Grab Bags &amp; Pack Wars.</span>
+          </div>
+          <span class="tag">+$${DAILY_CASH} / day</span>
+        </div>`;
+    }
 
     const shopCards = D.SHOPS.map(sh => {
       const active = state.shop === sh.id;
       let statusTag = `<span class="tag tag-open">Open</span>`;
       if (sh.id === "show") {
-        statusTag = showOpen
+        if (mega) statusTag = `<span class="tag tag-grail">MEGA SHOW FREE!</span>`;
+        else statusTag = showOpen
           ? (showPaid ? `<span class="tag tag-open">Inside</span>` : `<span class="tag tag-hof">$${SHOW_FEE} Entry</span>`)
-          : `<span class="tag tag-closed">Opens in ${daysToShow}d</span>`;
+          : `<span class="tag tag-closed">Pop-Up in ${popDays}d</span>`;
       }
       return `
         <div class="box ${active ? "active-shop" : ""}">
@@ -1143,27 +1386,33 @@
 
     const packCards = D.PACKS.map(pk => {
       const locked = pk.reqRank && !hasPerk(pk.reqRank);
-      const canBuy = !locked && !state.pendingPack && state.cash >= pk.price;
-      const rc = packRelicChance(pk);
-      const relicNote = `Relics: ${(rc * 100).toFixed(rc < 0.01 ? 2 : 1)}%/card`;
+      const effPrice = packPrice(pk);
+      const canBuy = !locked && !state.pendingPack && state.cash >= effPrice;
+      const rc = packRelicChance(pk, mega);
+      const oc = packOhtaniChance(pk, mega);
+      const relicNote = `Relics: ${(rc * 100).toFixed(rc < 0.01 ? 2 : 1)}%/card${mega ? " (1.5×!)" : ""}`;
       const grailNote = state.ohtaniLogomanPulled
         ? `1/1 Ohtani: Pulled`
-        : `1/1 Ohtani: ~1 in ${Math.round(1 / (1 - Math.pow(1 - pk.ohtaniChance, pk.cards))).toLocaleString()} packs`;
+        : `1/1 Ohtani: ~1 in ${Math.round(1 / (1 - Math.pow(1 - oc, pk.cards))).toLocaleString()} packs${mega ? " (1.5×!)" : ""}`;
+      const priceHtml = mega
+        ? `<div class="price-stack"><span class="price-old">${fmt(pk.price)}</span><span class="price-show">${fmt(effPrice)}</span></div>`
+        : `<strong class="accent">${fmt(pk.price)}</strong>`;
       return `
-        <div class="box" style="display:flex;flex-direction:column;justify-content:space-between;gap:10px;">
+        <div class="box ${mega ? "show-deal-card" : ""}" style="display:flex;flex-direction:column;justify-content:space-between;gap:10px;">
           <div>
             ${pk.tierTag ? `<span class="pack-tier-pill ${pk.tierCls || ""}">${esc(pk.tierTag)}</span>` : ""}
+            ${mega ? `<span class="pack-hot-tag">-20% • 2× #&apos;d</span>` : ""}
             <div style="display:flex;justify-content:space-between;gap:6px;align-items:start;">
               <h3>${esc(pk.name)}</h3>
-              <strong class="accent">${fmt(pk.price)}</strong>
+              ${priceHtml}
             </div>
             <div class="small muted">${pk.cards} card${pk.cards > 1 ? "s" : ""} • ${esc(pk.set)}</div>
             <div class="small" style="color:var(--accent-2);font-weight:600;margin-top:2px;">${esc(relicNote)}</div>
             <div class="small" style="color:${state.ohtaniLogomanPulled ? "var(--muted)" : "#fde047"};font-weight:600;">${esc(grailNote)}</div>
             <p class="small muted" style="margin:6px 0 0;">${esc(pk.desc)}</p>
           </div>
-          <button class="btn btn-primary" data-buy-pack="${pk.id}" ${canBuy ? "" : "disabled"}>
-            ${locked ? "Unlock at Rank 3" : state.pendingPack ? "Rip Open Pack First" : state.cash < pk.price ? "Need " + fmt(pk.price) : "Buy Pack"}
+          <button class="btn ${mega ? "btn-good" : "btn-primary"}" data-buy-pack="${pk.id}" ${canBuy ? "" : "disabled"}>
+            ${locked ? "Unlock at Rank 3" : state.pendingPack ? "Rip Open Pack First" : state.cash < effPrice ? "Need " + fmt(effPrice) : mega ? `Buy Show Pack (${fmt(effPrice)})` : "Buy Pack"}
           </button>
         </div>`;
     }).join("");
@@ -1172,7 +1421,7 @@
     if (showOpen && !showPaid) {
       showSection = `
         <div class="box" style="margin-top:16px;border-color:var(--accent);">
-          <h3>Bay Area Card Show — Day ${state.day}</h3>
+          <h3>Bay Area Card Show Pop-Up — Day ${state.day}</h3>
           <p class="muted">Today's Buyer Bounty: <strong>${esc(state.showBounty.label)}</strong> paying <strong class="good">${Math.round(state.showBounty.pct * 100)}% comp</strong>! Pay admission to sell into the bounty and browse ${showSingleCount()} undervalued singles.</p>
           <button class="btn btn-primary" id="btn-pay-show" ${state.cash >= SHOW_FEE ? "" : "disabled"}>Pay $${SHOW_FEE} Admission</button>
         </div>`;
@@ -1194,12 +1443,15 @@
             </button>
           </div>`;
       }).join("");
+      const bountyDesc = mega && state.showBounty2
+        ? `<strong class="good">${esc(state.showBounty.label)} @ ${Math.round(state.showBounty.pct * 100)}%</strong> &amp; <strong class="good">${esc(state.showBounty2.label)} @ ${Math.round(state.showBounty2.pct * 100)}%</strong>`
+        : `<strong class="good">${esc(state.showBounty.label)} @ ${Math.round(state.showBounty.pct * 100)}%</strong>`;
       showSection = `
-        <div class="box" style="margin-top:16px;">
+        <div class="box" style="margin-top:16px;${mega ? "border-color:#f59e0b;" : ""}">
           <div class="section-head" style="margin-bottom:10px;">
             <div>
-              <h3>Card Show Floor — Day ${state.day}</h3>
-              <span class="small muted">Active Bounty: <strong class="good">${esc(state.showBounty.label)} @ ${Math.round(state.showBounty.pct * 100)}%</strong> (select Card Show as active shop to sell into it)</span>
+              <h3>${mega ? `Mega Show Dealer Showcase (${state.showSingles.length} Singles)` : `Card Show Floor — Day ${state.day}`}</h3>
+              <span class="small muted">Active Bounties: ${bountyDesc} (select Bay Area Card Show in Binder to sell into bounties${mega ? " or Raw Buyers 82%/92%" : ""})</span>
             </div>
           </div>
           <div class="card-grid">${singlesHtml}</div>
@@ -1207,6 +1459,7 @@
     }
 
     document.getElementById("panel-shops").innerHTML = `
+      ${megaBanner}
       <div class="section-head">
         <div>
           <h2>Card Shops</h2>
@@ -1216,8 +1469,8 @@
       <div class="grid-3">${shopCards}</div>
       <div class="section-head" style="margin-top:22px;">
         <div>
-          <h2>Pack &amp; Box Counter</h2>
-          <span class="muted">Sealed packs reflect real hobby odds—commons rarely cover pack cost, so chase color, Autos, numbered Game-Used Relics, the 1/1 Ohtani Logoman Auto, grading, and show bounties.</span>
+          <h2>Pack &amp; Box Counter${mega ? ' <span class="pack-hot-tag">SHOW DISCOUNTS LIVE</span>' : ""}</h2>
+          <span class="muted">${mega ? "Monthly Show is IN TOWN! Every sealed pack is 20% off with 2× numbered parallel odds and 1.5× Relic &amp; 1/1 odds." : "Sealed packs reflect real hobby odds—commons rarely cover pack cost, so chase color, Autos, numbered Game-Used Relics, the 1/1 Ohtani Logoman Auto, grading, and show bounties."}</span>
         </div>
       </div>
       <div class="pack-grid">${packCards}</div>
@@ -1241,6 +1494,8 @@
       const def = D.PACKS.find(x => x.id === pk.packId) || { cls: "pack-chrome" };
       el.innerHTML = `
         <div class="rip-stage">
+          ${pk.isShowPack ? `<div class="rip-show-banner">★ SHOW HOT PACK • 2× NUMBERED ODDS</div>` : ""}
+          ${pk.isGrabBag ? `<div class="rip-show-banner">🎲 MYSTERY SHOW GRAB BAG • GUARANTEED HIT!</div>` : ""}
           <div class="muted">Tap the foil pack to tear it open</div>
           <div class="foil-pack ${def.cls}" id="foil-pack">
             <div class="pack-title">${esc(pk.name)}</div>
@@ -1270,7 +1525,7 @@
       <div class="rip-stage">
         <div class="section-head" style="width:100%;">
           <div>
-            <h2>${esc(pk.name)}</h2>
+            <h2>${esc(pk.name)}${pk.isShowPack ? ' <span class="pack-hot-tag">SHOW HOT PACK</span>' : ""}</h2>
             <span class="muted">${allRev ? `Total pack comps: <strong>${fmt(totalComp)}</strong>` : "Tap cards to reveal or use Reveal All."}</span>
           </div>
           <div style="display:flex;gap:8px;">
@@ -1345,7 +1600,7 @@
       <div class="section-head">
         <div>
           <h2>Binder (${state.binder.length})</h2>
-          <span class="muted">Selling at: <strong>${esc(shopObj.name)}</strong>${state.shop === "show" && showUnlockedToday() ? ` • Bounty: <span class="good">${esc(state.showBounty.label)}</span>` : ""}</span>
+          <span class="muted">Selling at: <strong>${esc(shopObj.name)}</strong>${state.shop === "show" && isMonthlyShow() ? ` • <span class="accent">Raw Buyers (82%/92%)</span> + Bounties: <span class="good">${esc(state.showBounty.label)}${state.showBounty2 ? ` &amp; ${esc(state.showBounty2.label)}` : ""}</span>` : state.shop === "show" && showUnlockedToday() ? ` • Bounty: <span class="good">${esc(state.showBounty.label)}</span>` : ""}</span>
         </div>
         <div style="display:flex;gap:6px;flex-wrap:wrap;">${shopBtns}</div>
       </div>
@@ -1402,8 +1657,8 @@
     document.getElementById("panel-grading").innerHTML = `
       <div class="section-head">
         <div>
-          <h2>PSA Grading Desk</h2>
-          <span class="muted">$${fee}/card • ${days}-day turnaround • Odds: PSA 7 (8%, 0.78x) • PSA 8 (22%, 1.0x) • PSA 9 (45%, 1.4x) • PSA 10 (25%, 2.6x)</span>
+          <h2>PSA Grading Desk${isMonthlyShow() ? ' <span class="pack-hot-tag">ON-SITE SHOW SPECIAL</span>' : ""}</h2>
+          <span class="muted">$${fee}/card • ${days}-day turnaround${isMonthlyShow() ? " (regular $15 / 2d)" : ""} • Odds: PSA 7 (8%, 0.78×) • PSA 8 (22%, 1.0×) • PSA 9 (45%, 1.4×) • PSA 10 (25%, 2.6×)</span>
         </div>
         <span class="tag tag-hof">Slots: ${state.grading.length} / ${cap}</span>
       </div>
@@ -1484,6 +1739,7 @@
 
   function renderRegistry() {
     const uniq = getUniquePlayerIds();
+    const inBinder = getOwnedPlayerIds();
     const checks = getMilestoneChecks();
     const photoCount = PLAYERS.filter(p => Boolean(getCachedPhoto(p.slug))).length;
 
@@ -1509,7 +1765,8 @@
 
     const regChips = [
       ["all", `All (${TOTAL_PLAYERS})`],
-      ["owned", `Owned (${uniq.size})`],
+      ["collected", `Collected (${uniq.size})`],
+      ["in_binder", `In Binder (${inBinder.size})`],
       ["missing", `Missing (${TOTAL_PLAYERS - uniq.size})`],
       ["star", `Stars & Vets (${PLAYERS.filter(p => p.tier === "star").length})`],
       ["rc", `2026 RC (${PLAYERS.filter(p => p.tier === "rc").length})`],
@@ -1528,7 +1785,8 @@
 
     const regHtml = tiers.map(([tier, title]) => {
       let tierPlayers = PLAYERS.filter(p => p.tier === tier);
-      if (regFilter === "owned") tierPlayers = tierPlayers.filter(p => uniq.has(p.id));
+      if (regFilter === "collected") tierPlayers = tierPlayers.filter(p => uniq.has(p.id));
+      if (regFilter === "in_binder") tierPlayers = tierPlayers.filter(p => inBinder.has(p.id));
       if (regFilter === "missing") tierPlayers = tierPlayers.filter(p => !uniq.has(p.id));
       if (regFilter === "star" && tier !== "star") tierPlayers = [];
       if (regFilter === "rc" && tier !== "rc") tierPlayers = [];
@@ -1539,20 +1797,24 @@
       if (!tierPlayers.length) return "";
 
       const rows = tierPlayers.map(p => {
-        const owned = uniq.has(p.id);
+        const collected = uniq.has(p.id);
+        const owned = inBinder.has(p.id);
+        const rowCls = owned ? "owned" : collected ? "collected" : "missing";
         const team = D.TEAMS[p.team] || D.TEAMS.MLB;
         const src = getCachedPhoto(p.slug);
         const metaLine = [p.team, p.pos, p.cardNum || "", p.lateRc ? "Late-Call RC" : ""].filter(Boolean).join(" • ");
+        const prevNote = collected && !owned ? `<span class="reg-prev-note">Sold / Traded — still counted</span>` : "";
         return `
-          <div class="reg-row ${owned ? "owned" : "missing"}">
+          <div class="reg-row ${rowCls}">
             <div class="reg-thumb" style="background:linear-gradient(145deg,${team.p},${team.s});color:${team.t};">
               <span>${esc(initials(p.name))}</span>
               <img loading="lazy" data-slug="${esc(p.slug)}" ${src ? `src="${esc(src)}"` : ""} alt="" onload="this.classList.add('loaded')" onerror="this.remove()" />
             </div>
             <div class="reg-info">
-              <strong>${owned ? "✓ " : ""}${esc(p.name)}</strong>
+              <strong>${collected ? "✓ " : ""}${esc(p.name)}</strong>
               <span>${esc(metaLine)}</span>
               <span>${esc(p.variant || p.note)}</span>
+              ${prevNote}
             </div>
           </div>`;
       }).join("");
@@ -1563,7 +1825,8 @@
       <div class="section-head">
         <div>
           <h2>Milestones (${state.unlocked.length}/10) &amp; ${TOTAL_PLAYERS}-Player Registry</h2>
-          <span class="muted">Packs ripped: ${state.stats.packs} • Sold: ${state.stats.sold} • Trades: ${state.stats.trades} • Relics: ${state.stats.relics || 0} • Best pull: ${fmt(state.stats.bestPull)}</span>
+          <span class="muted">Packs ripped: ${state.stats.packs} • Sold: ${state.stats.sold} • Trades: ${state.stats.trades} • Relics: ${state.stats.relics || 0} • Daily cash: ${fmt(state.stats.dailyEarned || 0)} • Best pull: ${fmt(state.stats.bestPull)}</span>
+          <div class="small muted" style="margin-top:2px;">Pulled &amp; acquired cards stay counted in your registry even after you sell or trade them.</div>
           <div style="margin-top:6px;">${grailBadge}</div>
         </div>
         <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
@@ -1701,7 +1964,13 @@
 
   // ---------- Actions ----------
   function advanceDay() {
+    const prevMonthly = isMonthlyShow();
     state.day += 1;
+    state.cash += DAILY_CASH;
+    if (!state.stats) state.stats = { packs: 0, sold: 0, trades: 0, bestPull: 0, relics: 0, dailyEarned: 0 };
+    state.stats.dailyEarned = (state.stats.dailyEarned || 0) + DAILY_CASH;
+
+    ensureMonthlyState();
     stepTrends();
     rollShowContent();
     rollTrades();
@@ -1723,41 +1992,235 @@
       if (res.grade === 10) fireConfetti(55);
     });
 
-    if (isShowOpen()) {
-      toast(`Day ${state.day}: Bay Area Card Show is OPEN! Bounty: ${state.showBounty.label}`, "good");
+    if (isMonthlyShow()) {
+      if (!prevMonthly) {
+        fireConfetti(100);
+        toast(`Day ${state.day} (+$${DAILY_CASH}): 🎪 MONTHLY CARD SHOW IS IN TOWN! 20% off packs, 2× numbered odds, Raw Buyers & more!`, "good");
+      } else {
+        const left = monthlyDaysLeft();
+        toast(`Day ${state.day} (+$${DAILY_CASH}): Monthly Show continues (${left === 1 ? "FINAL DAY" : left + " days left"})!`, "good");
+      }
+    } else if (isPopupShowOpen()) {
+      toast(`Day ${state.day} (+$${DAILY_CASH}): Bay Area Card Show Pop-Up is OPEN! Bounty: ${state.showBounty.label}`, "good");
     } else {
-      toast(`Day ${state.day} — Comps updated & new trade offers posted.`);
+      toast(`Day ${state.day} (+$${DAILY_CASH} daily cash) — Comps updated & new trades posted.`);
     }
     renderAll();
+    showCashPop(`+$${DAILY_CASH}`);
   }
 
   function buyPack(packId) {
     const pk = D.PACKS.find(x => x.id === packId);
-    if (!pk || state.pendingPack || state.cash < pk.price) return;
+    const inShow = isMonthlyShow();
+    const cost = pk ? packPrice(pk) : 0;
+    if (!pk || state.pendingPack || state.cash < cost) return;
     if (pk.reqRank && !hasPerk(pk.reqRank)) return;
-    state.cash -= pk.price;
+    state.cash -= cost;
     state.stats.packs += 1;
-    const avgCost = Math.round(pk.price / pk.cards);
+    const avgCost = Math.round(cost / pk.cards);
+    const oc = packOhtaniChance(pk, inShow);
     const cards = [];
     for (let i = 0; i < pk.cards; i++) {
       // Strictly once-per-game roll for the 1/1 Shohei Ohtani Logoman Auto
-      if (!state.ohtaniLogomanPulled && pk.ohtaniChance && Math.random() < pk.ohtaniChance) {
+      if (!state.ohtaniLogomanPulled && oc && Math.random() < oc) {
         state.ohtaniLogomanPulled = true;
         cards.push(makeCard(LOGOMAN.pid, LOGOMAN.set, LOGOMAN.key, null, avgCost));
       } else {
         const pl = pickPackPlayer(pk.id);
-        const parKey = pickPackParallel(pk, pl);
+        const parKey = pickPackParallel(pk, pl, inShow);
         cards.push(makeCard(pl.id, pk.set, parKey, null, avgCost));
       }
     }
     state.pendingPack = {
       packId: pk.id,
       name: pk.name,
+      isShowPack: inShow,
       cards,
       ripped: false,
       revealed: cards.map(() => false)
     };
     switchTab("rip");
+  }
+
+  // ---------- Monthly Show Activities ----------
+  function claimShowRaffle() {
+    ensureMonthlyState();
+    if (!isMonthlyShow() || state.monthlyShow.raffleClaimed) return;
+    state.monthlyShow.raffleClaimed = true;
+    const r = Math.random();
+    if (r < 0.45) {
+      const cash = pick([25, 40, 50, 75, 100]);
+      state.cash += cash;
+      toast(`Door Raffle Winner! You won ${fmt(cash)} cash!`, "good");
+      fireConfetti(60);
+      renderAll();
+      showCashPop(`+${fmt(cash)}`);
+    } else if (r < 0.72) {
+      if (!state.pendingPack) {
+        const pk = D.PACKS.find(x => x.id === "chrome");
+        const cards = [];
+        for (let i = 0; i < pk.cards; i++) {
+          const pl = pickPackPlayer(pk.id);
+          const parKey = pickPackParallel(pk, pl, true);
+          cards.push(makeCard(pl.id, pk.set, parKey, null, 0));
+        }
+        state.pendingPack = {
+          packId: pk.id,
+          name: "Raffle Prize: Chrome Hobby Pack",
+          isShowPack: true,
+          cards,
+          ripped: false,
+          revealed: cards.map(() => false)
+        };
+        toast("Door Raffle Winner! Free Show Hot Chrome Hobby Pack on your Rip table!", "good");
+        fireConfetti(80);
+        switchTab("rip");
+      } else {
+        state.cash += 40;
+        toast("Door Raffle Winner! Won a $40 Pack Voucher (cash added since a pack is on the table)!", "good");
+        fireConfetti(60);
+        renderAll();
+        showCashPop("+$40");
+      }
+    } else {
+      const pl = pick(PLAYERS.filter(p => p.tier === "hof" || p.tier === "rc" || p.baseVal >= 12));
+      const parKey = rollWeighted([
+        { key: "prism", odd: 34 }, { key: "blue", odd: 32 },
+        { key: "gold", odd: 20 }, { key: "auto", odd: 10 }, { key: "red", odd: 4 }
+      ]).key;
+      const card = makeCard(pl.id, "2026 Topps Chrome", parKey, null, 0);
+      state.binder.push(card);
+      recordRegistry(card.pid);
+      checkBigPull(card);
+      toast(`Door Raffle Winner! Pulled ${pl.name} ${variantDesc(card)} (${fmt(getCardValue(card))})!`, "good");
+      fireConfetti(75);
+      renderAll();
+    }
+  }
+
+  function buyGrabBag() {
+    ensureMonthlyState();
+    if (!isMonthlyShow() || state.pendingPack) return;
+    if (state.monthlyShow.grabBagsBought >= GRAB_BAG_LIMIT || state.cash < GRAB_BAG_PRICE) return;
+    state.cash -= GRAB_BAG_PRICE;
+    state.monthlyShow.grabBagsBought += 1;
+    state.stats.packs += 1;
+
+    const r = Math.random();
+    let card;
+    if (r < 0.08) {
+      const pl = pick(PLAYERS.filter(p => p.tier === "hof" || p.tier === "rc" || p.baseVal >= 10));
+      const parKey = rollWeighted(D.RELICS.slice(0, 5)).key;
+      card = makeCard(pl.id, "Vault Relic", parKey, null, GRAB_BAG_PRICE);
+    } else if (r < 0.25) {
+      const pl = pick(PLAYERS);
+      const parKey = rollWeighted([
+        { key: "refractor", odd: 30 }, { key: "prism", odd: 35 }, { key: "blue", odd: 25 }, { key: "gold", odd: 10 }
+      ]).key;
+      const grade = pick([8, 9, 10]);
+      card = makeCard(pl.id, "2026 Topps Chrome", parKey, grade, GRAB_BAG_PRICE);
+    } else {
+      const pl = pick(PLAYERS.filter(p => p.tier === "hof" || p.baseVal >= 9));
+      const parKey = rollWeighted([
+        { key: "refractor", odd: 38 }, { key: "prism", odd: 28 },
+        { key: "blue", odd: 18 }, { key: "gold", odd: 10 },
+        { key: "auto", odd: 4.5 }, { key: "red", odd: 1.5 }
+      ]).key;
+      card = makeCard(pl.id, "2026 Topps Chrome", parKey, null, GRAB_BAG_PRICE);
+    }
+
+    state.pendingPack = {
+      packId: "chrome",
+      name: "Monthly Show Mystery Grab Bag",
+      isGrabBag: true,
+      cards: [card],
+      ripped: false,
+      revealed: [false]
+    };
+    switchTab("rip");
+  }
+
+  function playPackWar() {
+    ensureMonthlyState();
+    if (!isMonthlyShow() || state.monthlyShow.packWarDay === state.day || state.cash < PACK_WAR_PRICE) return;
+    state.cash -= PACK_WAR_PRICE;
+    state.monthlyShow.packWarDay = state.day;
+
+    const dealer = pick(D.TRADERS).name;
+    const chromeDef = D.PACKS.find(x => x.id === "chrome");
+
+    const drawCard = () => {
+      const pl = pickPackPlayer("chrome");
+      const parKey = pickPackParallel(chromeDef, pl, true);
+      return makeCard(pl.id, "2026 Topps Chrome", parKey, null, PACK_WAR_PRICE);
+    };
+
+    const myCard = drawCard();
+    let oppCard = drawCard();
+    let myVal = getCardValue(myCard);
+    let oppVal = getCardValue(oppCard);
+    let tiedOnce = false;
+    if (myVal === oppVal) {
+      tiedOnce = true;
+      oppCard = drawCard();
+      oppVal = getCardValue(oppCard);
+      if (myVal === oppVal) myVal += 1; // clean tie-breaker favors player on double tie
+    }
+
+    const won = myVal >= oppVal;
+    recordRegistry(myCard.pid);
+    state.binder.push(myCard);
+    if (won) {
+      recordRegistry(oppCard.pid);
+      state.binder.push(oppCard);
+      checkBigPull(myCard);
+      checkBigPull(oppCard);
+      fireConfetti(75);
+      toast(`Pack War VICTORY vs ${dealer}! You keep both cards!`, "good");
+    } else {
+      checkBigPull(myCard);
+      toast(`Pack War loss vs ${dealer} — you still keep your pulled card!`, "");
+    }
+
+    document.getElementById("packwar-body").innerHTML = `
+      <div class="small muted" style="text-align:center;margin-bottom:8px;">
+        Opponent: <strong>${esc(dealer)}</strong>${tiedOnce ? " • Sudden-death redraw!" : ""}
+      </div>
+      <div class="pw-arena">
+        <div class="pw-side">
+          <strong class="small good">YOU (${fmt(myVal)})</strong>
+          ${cardHtml(myCard, { noInspect: true, hideLock: true })}
+        </div>
+        <div class="pw-vs">VS</div>
+        <div class="pw-side">
+          <strong class="small muted">${esc(dealer)} (${fmt(oppVal)})</strong>
+          ${cardHtml(oppCard, { noInspect: true, hideLock: true })}
+        </div>
+      </div>
+      <div class="pw-result ${won ? "win" : "lose"}">
+        ${won ? `🏆 YOU WON! Both cards (${fmt(myVal + oppVal)} total) sent to your Binder.` : `Dealer edged you out (${fmt(oppVal)} vs ${fmt(myVal)}). You still keep your ${fmt(myVal)} pull!`}
+      </div>`;
+    document.getElementById("modal-packwar").hidden = false;
+    renderAll();
+  }
+
+  function quickSellRawCommons() {
+    if (!isMonthlyShow()) return;
+    const targets = getRawCommonsSellList();
+    if (!targets.length) return;
+    let total = 0;
+    const idSet = new Set(targets.map(c => c.id));
+    targets.forEach(c => {
+      recordRegistry(c.pid);
+      total += getShopOffer(c, "show").amount;
+    });
+    state.cash += total;
+    state.stats.sold += targets.length;
+    state.binder = state.binder.filter(c => !idSet.has(c.id));
+    state.trades.forEach(tr => { tr.pickedIds = tr.pickedIds.filter(id => !idSet.has(id)); });
+    toast(`Sold ${targets.length} raw common${targets.length === 1 ? "" : "s"} at Raw Buyer Tables for ${fmt(total)}!`, "good");
+    renderAll();
+    showCashPop(`+${fmt(total)}`);
   }
 
   function checkBigPull(card) {
@@ -1785,6 +2248,7 @@
     const c = state.binder[idx];
     const offer = getShopOffer(c);
     if (!offer.ok) { toast(offer.reason, "bad"); return; }
+    recordRegistry(c.pid);
     state.cash += offer.amount;
     state.stats.sold += 1;
     state.binder.splice(idx, 1);
@@ -1822,6 +2286,7 @@
     if (tr.cashDelta > 0 && state.cash < tr.cashDelta) return;
     if (tr.cashDelta < 0 && Math.abs(tr.cashDelta) > tr.maxCashOut) return;
 
+    picked.forEach(c => recordRegistry(c.pid));
     state.cash -= tr.cashDelta;
     state.binder = state.binder.filter(c => !tr.pickedIds.includes(c.id));
     tr.offerCards.forEach(oc => {
@@ -1830,6 +2295,7 @@
       oc.acquiredPrice = share;
       oc.acquiredDay = state.day;
       state.binder.push(oc);
+      recordRegistry(oc.pid);
     });
     tr.done = true;
     state.stats.trades += 1;
@@ -1870,6 +2336,11 @@
     const packBtn = t.closest("[data-buy-pack]");
     if (packBtn) { buyPack(packBtn.dataset.buyPack); return; }
 
+    if (t.id === "btn-show-raffle") { claimShowRaffle(); return; }
+    if (t.id === "btn-buy-grabbag") { buyGrabBag(); return; }
+    if (t.id === "btn-pack-war") { playPackWar(); return; }
+    if (t.id === "btn-quicksell-raw") { quickSellRawCommons(); return; }
+
     if (t.id === "btn-pay-show") {
       if (state.cash >= SHOW_FEE) {
         state.cash -= SHOW_FEE;
@@ -1890,6 +2361,7 @@
         s.card.acquiredPrice = s.price;
         s.card.acquiredDay = state.day;
         state.binder.push(s.card);
+        recordRegistry(s.card.pid);
         toast(`Picked up ${getPlayer(s.card.pid).name} for ${fmt(s.price)}!`, "good");
         renderAll();
       }
@@ -1908,7 +2380,9 @@
       const i = Number(flip.dataset.flip);
       if (!state.pendingPack.revealed[i]) {
         state.pendingPack.revealed[i] = true;
+        recordRegistry(state.pendingPack.cards[i].pid);
         checkBigPull(state.pendingPack.cards[i]);
+        updateRegBadge();
         renderRip();
         safeSave();
       }
@@ -1919,16 +2393,21 @@
       state.pendingPack.cards.forEach((c, i) => {
         if (!state.pendingPack.revealed[i]) {
           state.pendingPack.revealed[i] = true;
+          recordRegistry(c.pid);
           checkBigPull(c);
         }
       });
+      updateRegBadge();
       renderRip();
       safeSave();
       return;
     }
 
     if (t.id === "btn-finish-rip" && state.pendingPack) {
-      state.pendingPack.cards.forEach(c => state.binder.push(c));
+      state.pendingPack.cards.forEach(c => {
+        state.binder.push(c);
+        recordRegistry(c.pid);
+      });
       state.pendingPack = null;
       toast("Cards added to your binder!", "good");
       switchTab("binder");
@@ -2063,7 +2542,7 @@
 
   document.addEventListener("keydown", e => {
     if (e.key === "Escape") {
-      ["modal-inspector", "modal-picker", "modal-reset"].forEach(closeModal);
+      ["modal-inspector", "modal-picker", "modal-reset", "modal-packwar"].forEach(closeModal);
     }
   });
 

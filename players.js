@@ -429,8 +429,8 @@ window.RF_DATA = {
     {
       id: "show",
       name: "Bay Area Card Show",
-      tagline: "Opens every 3rd day • $20 admission",
-      desc: "Rotating 110%–125% Buyer Bounties plus undervalued singles to grade or flip. Entry waived at Rank 4; 6 singles at Rank 8."
+      tagline: "Pop-up every 3rd day ($20) • Monthly Mega Show Days 28–30 (FREE!)",
+      desc: "Pop-ups bring Buyer Bounties & undervalued singles. Once a month (Days 28–30), the Mega Show hits town: 20% off packs, 2× numbered odds, Raw Buyer Tables (82%/92%), Mystery Grab Bags, Pack Wars, Free Raffle & $10 Express Grading!"
     }
   ],
 
@@ -470,7 +470,7 @@ window.RF_DATA = {
     { id: 3, title: "High-Roller Breaker", reqText: "$12,000 Net Worth + 1 card valued $1,000+", perk: "Unlocks Vault Hit Box ($300)" },
     { id: 4, title: "Bay Area Whale", reqText: "$40,000 Net Worth + 100/202 players + 3 Graded HOFers", perk: "Card Show entry fee waived permanently" },
     { id: 5, title: "Hobby Icon", reqText: "$100,000 Net Worth + 150/202 registry + Red /5, 1/1, or Relic /15 or rarer", perk: "Master Collector Crown + Gold Binder Theme" },
-    { id: 6, title: "Grading Shark", reqText: "$200,000 Net Worth + 5 PSA 10 slabs + 2 Game-Used Relics", perk: "Grading fee drops to $18 & 5 slots" },
+    { id: 6, title: "Grading Shark", reqText: "$200,000 Net Worth + 5 PSA 10 slabs + 2 Game-Used Relics", perk: "Grading fee drops to $10 & 5 slots" },
     { id: 7, title: "Vault Partner", reqText: "$450,000 Net Worth + 1 card valued $3,500+ + 10 Graded HOFers", perk: "Museum Vault payout rises to 90%" },
     { id: 8, title: "Show Floor Mogul", reqText: "$900,000 Net Worth + 5 cards valued $2,000+ + 6 Game-Used Relics", perk: "1-day grading turnaround & 6 Card Show singles" },
     { id: 9, title: "Cooperstown Archivist", reqText: "$1,750,000 Net Worth + 15 PSA 10 slabs + 1 Relic /15 or rarer (or Logoman 1/1)", perk: "8 grading slots & Vault Box relic odds rise to 22%" },

@@ -1068,7 +1068,9 @@ body {
   padding: 7px 9px;
 }
 .reg-row.owned { border-color: rgba(34, 197, 94, 0.55); }
+.reg-row.collected { border-color: rgba(56, 189, 248, 0.5); }
 .reg-row.missing { opacity: 0.65; }
+.reg-prev-note { color: var(--accent-2) !important; font-weight: 700; }
 .reg-thumb {
   width: 40px;
   height: 40px;
@@ -1577,3 +1579,215 @@ body {
 .pack-tier-pill.tier-budget { color: var(--good); background: rgba(34, 197, 94, 0.14); }
 .pack-tier-pill.tier-mid { color: var(--accent-2); background: rgba(56, 189, 248, 0.14); }
 .pack-tier-pill.tier-high { color: var(--accent); background: rgba(245, 158, 11, 0.16); }
+
+/* ================================================================
+   v4.3 ADDITIONS: Daily Cash Pop, Monthly Card Show "In Town" UI
+   ================================================================ */
+.stat-cash-wrap { position: relative; }
+.cash-pop-slot {
+  position: absolute;
+  top: -2px;
+  right: -2px;
+  pointer-events: none;
+  z-index: 60;
+}
+.cash-pop {
+  position: absolute;
+  right: 0;
+  top: 0;
+  font-size: 13px;
+  font-weight: 900;
+  color: var(--good);
+  background: rgba(5, 46, 22, 0.88);
+  border: 1px solid var(--good);
+  padding: 1px 6px;
+  border-radius: 999px;
+  white-space: nowrap;
+  animation: cashPop 1.25s ease-out forwards;
+}
+@keyframes cashPop {
+  0% { opacity: 0; transform: translateY(8px) scale(0.85); }
+  18% { opacity: 1; transform: translateY(-8px) scale(1.08); }
+  75% { opacity: 1; transform: translateY(-20px) scale(1); }
+  100% { opacity: 0; transform: translateY(-30px) scale(0.95); }
+}
+
+.pill-show {
+  background: linear-gradient(90deg, #f59e0b, #ef4444) !important;
+  color: #fff !important;
+  font-weight: 900;
+  letter-spacing: 0.4px;
+  animation: showPulse 1.8s ease-in-out infinite;
+}
+@keyframes showPulse {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(245, 158, 11, 0.65); }
+  50% { box-shadow: 0 0 0 5px rgba(245, 158, 11, 0); }
+}
+
+/* Monthly Show Countdown Strip */
+.show-countdown-bar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  background: linear-gradient(90deg, rgba(56, 189, 248, 0.10), var(--surface));
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 10px 14px;
+  margin-bottom: 14px;
+  font-size: 13px;
+}
+
+/* Monthly Mega Card Show "IN TOWN" Hero Banner */
+.mega-show-banner {
+  background: linear-gradient(135deg, rgba(180, 83, 9, 0.42), rgba(15, 23, 42, 0.94) 55%, rgba(220, 38, 38, 0.24));
+  border: 2px solid #f59e0b;
+  border-radius: 16px;
+  padding: 16px;
+  margin-bottom: 18px;
+  box-shadow: 0 0 28px rgba(245, 158, 11, 0.22);
+}
+[data-theme="light"] .mega-show-banner {
+  background: linear-gradient(135deg, #fef3c7, #ffffff 55%, #fee2e2);
+}
+.mega-show-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-bottom: 10px;
+}
+.mega-kicker {
+  display: inline-block;
+  font-size: 10.5px;
+  font-weight: 900;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #f59e0b, #ef4444);
+  color: #fff;
+  margin-bottom: 5px;
+}
+.mega-show-banner h2 { margin: 0; font-size: 22px; }
+.mega-perks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 8px 0 12px;
+}
+.mega-perk {
+  font-size: 11.5px;
+  font-weight: 700;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: rgba(250, 204, 21, 0.16);
+  border: 1px solid rgba(250, 204, 21, 0.45);
+  color: #fde047;
+}
+[data-theme="light"] .mega-perk { color: #92400e; background: rgba(245, 158, 11, 0.18); }
+
+.show-attractions {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 10px;
+  margin-top: 10px;
+}
+.show-booth {
+  background: rgba(12, 16, 23, 0.58);
+  border: 1px solid rgba(250, 204, 21, 0.35);
+  border-radius: 12px;
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 8px;
+}
+[data-theme="light"] .show-booth {
+  background: rgba(255, 255, 255, 0.88);
+  border-color: rgba(217, 119, 6, 0.45);
+}
+.show-booth h4 { margin: 0; font-size: 14px; }
+
+/* Discounted Show Pack Price */
+.price-stack { display: flex; flex-direction: column; align-items: flex-end; line-height: 1.05; flex-shrink: 0; }
+.price-old { font-size: 11px; color: var(--muted); text-decoration: line-through; }
+.price-show { font-size: 16px; color: var(--good); font-weight: 900; }
+.pack-hot-tag {
+  display: inline-block;
+  font-size: 10px;
+  font-weight: 800;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: rgba(245, 158, 11, 0.2);
+  border: 1px solid rgba(245, 158, 11, 0.55);
+  color: #fde047;
+  margin-left: 4px;
+}
+[data-theme="light"] .pack-hot-tag { color: #b45309; }
+.box.show-deal-card { border-color: rgba(245, 158, 11, 0.55); }
+
+/* Show Hot Pack Banner in Rip Stage */
+.rip-show-banner {
+  background: linear-gradient(90deg, rgba(245, 158, 11, 0.22), rgba(239, 68, 68, 0.16));
+  border: 1px solid #f59e0b;
+  color: #fde047;
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.4px;
+  padding: 5px 12px;
+  border-radius: 999px;
+}
+[data-theme="light"] .rip-show-banner { color: #92400e; }
+
+/* Pack War Modal */
+.modal-packwar {
+  max-width: 640px;
+  border: 2px solid #f59e0b;
+  background: radial-gradient(circle at 50% 10%, rgba(180, 83, 9, 0.28), var(--surface) 65%);
+}
+.pw-kicker {
+  text-align: center;
+  font-size: 11px;
+  font-weight: 900;
+  letter-spacing: 1.5px;
+  color: var(--accent);
+}
+.pw-arena {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  gap: 14px;
+  align-items: center;
+  margin: 12px 0;
+}
+.pw-side {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+}
+.pw-side .tcard-tilt { max-width: 190px; }
+.pw-vs {
+  font-size: 22px;
+  font-weight: 900;
+  color: var(--accent);
+  text-align: center;
+}
+.pw-result {
+  text-align: center;
+  padding: 10px 12px;
+  border-radius: 10px;
+  font-size: 14px;
+  font-weight: 800;
+  margin-top: 8px;
+}
+.pw-result.win { background: rgba(34, 197, 94, 0.16); border: 1px solid var(--good); color: var(--good); }
+.pw-result.lose { background: rgba(239, 68, 68, 0.14); border: 1px solid var(--bad); color: var(--bad); }
+
+@media (max-width: 560px) {
+  .pw-arena { grid-template-columns: 1fr; gap: 10px; }
+  .pw-vs { font-size: 15px; }
+  .pw-side .tcard-tilt { max-width: 165px; }
+}

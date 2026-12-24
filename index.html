@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Rip &amp; Flip — Baseball Card Hobby Sim</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <canvas id="fx-canvas" aria-hidden="true"></canvas>
+
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <span class="brand-badge">R&amp;F</span>
+        <div>
+          <h1>Rip &amp; Flip</h1>
+          <span class="brand-sub" id="rank-label">Hobby Newcomer</span>
+        </div>
+      </div>
+
+      <div class="hud">
+        <div class="stat">
+          <span class="stat-label">Cash</span>
+          <strong class="stat-val cash" id="hud-cash">$150</strong>
+        </div>
+        <div class="stat">
+          <span class="stat-label">Net Worth</span>
+          <strong class="stat-val" id="hud-nw">$150</strong>
+        </div>
+        <div class="stat">
+          <span class="stat-label">Day</span>
+          <strong class="stat-val" id="hud-day">1</strong>
+        </div>
+      </div>
+
+      <div class="header-actions">
+        <button class="btn btn-primary btn-sm" id="btn-next-day">Next Day →</button>
+        <button class="btn btn-ghost btn-sm" id="btn-theme" title="Toggle theme">☀</button>
+        <button class="btn btn-ghost btn-sm" id="btn-reset" title="Reset save">↺</button>
+      </div>
+    </div>
+
+    <div class="ticker-wrap" aria-label="Live market trends">
+      <div class="ticker-track" id="ticker-track"></div>
+    </div>
+
+    <nav class="tabs" role="tablist">
+      <button class="tab active" data-tab="shops">Shops</button>
+      <button class="tab" data-tab="rip">Rip <span class="pill" id="rip-badge" hidden>1</span></button>
+      <button class="tab" data-tab="binder">Binder <span class="pill" id="binder-count">0</span></button>
+      <button class="tab" data-tab="grading">Grading <span class="pill" id="grade-badge" hidden>0</span></button>
+      <button class="tab" data-tab="trade">Trade</button>
+      <button class="tab" data-tab="registry">Registry <span class="pill" id="reg-count">0/50</span></button>
+    </nav>
+  </header>
+
+  <main class="container">
+    <section class="panel active" id="panel-shops"></section>
+    <section class="panel" id="panel-rip"></section>
+    <section class="panel" id="panel-binder"></section>
+    <section class="panel" id="panel-grading"></section>
+    <section class="panel" id="panel-trade"></section>
+    <section class="panel" id="panel-registry"></section>
+  </main>
+
+  <div class="modal-backdrop" id="modal-inspector" hidden>
+    <div class="modal modal-inspector" role="dialog" aria-modal="true">
+      <button class="modal-close" data-close="modal-inspector" aria-label="Close">✕</button>
+      <div id="inspector-body"></div>
+    </div>
+  </div>
+
+  <div class="modal-backdrop" id="modal-picker" hidden>
+    <div class="modal modal-wide" role="dialog" aria-modal="true">
+      <button class="modal-close" data-close="modal-picker" aria-label="Close">✕</button>
+      <h2 class="modal-title" id="picker-title">Select Cards</h2>
+      <div class="picker-grid" id="picker-body"></div>
+      <div class="modal-footer">
+        <button class="btn btn-primary" data-close="modal-picker">Done</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal-backdrop" id="modal-reset" hidden>
+    <div class="modal modal-sm" role="dialog" aria-modal="true">
+      <h2 class="modal-title">Reset Save?</h2>
+      <p class="muted">This clears your bankroll, binder, grading queue, and milestones back to Day 1 ($150). Cached player photos stay saved.</p>
+      <div class="modal-footer">
+        <button class="btn btn-ghost" data-close="modal-reset">Cancel</button>
+        <button class="btn btn-danger" id="btn-confirm-reset">Reset Game</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast-stack" id="toast-stack" aria-live="polite"></div>
+
+  <script src="players.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

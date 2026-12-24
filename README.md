@@ -1,4 +1,4 @@
-# Rip & Flip (v4)
+# Rip & Flip (v4.1)
 
 Rip & Flip is a baseball card hobby simulator featuring **202 real MLB stars, 2026 rookies, Bowman Chrome prospects, and Hall of Famers**, **9 sealed pack tiers ($5–$300)**, numbered parallels, authentic Game-Used Memorabilia relics, the once-per-game **1/1 Shohei Ohtani Logoman Auto**, PSA grading, daily trades, three shops—including Raw Deal Card Shack—and 10 escalating Milestones.
 
@@ -18,12 +18,14 @@ Rip & Flip is a baseball card hobby simulator featuring **202 real MLB stars, 20
   - `1/1` Shohei Ohtani Logoman Auto odds brought down to ~1 in 125,000 (`$5`) up to ~1 in 2,222 (`$300` Vault Hit Box), still strictly capped at **one copy per save**.
   - Starting cash `$175`, PSA grading `$30` (`$18` at Rank 6) with kinder grade odds (`25%` PSA 10 @ `2.6x`), Raw Deal `62%/70%`, Museum Vault `83%/86%/90%`, Card Show `$20` entry & `72%–86%` singles, and NPC trade ask `103%–110%` (`96%` when want matched).
 
+- **Simplified New Game Reset (v4.1):** Removed the summary panel, checkboxes, and typed `RESET` gate—clicking **New Game** now opens a single confirmation modal with **Cancel** and **Start New Game** buttons (keeping cached player portraits intact).
+
 ## Push Update to GitHub
 
 ```bash
-unzip -o ~/Downloads/rip-and-flip-v4.zip -d ~/Documents/rip-and-flip
+unzip -o ~/Downloads/rip-and-flip-v4.1.zip -d ~/Documents/rip-and-flip
 cd ~/Documents/rip-and-flip
 git add index.html style.css players.js app.js README.md assets/
-git commit -m "Rip & Flip v4: fix card borders, 9 pack tiers, 202 players, tuned odds"
+git commit -m "Rip & Flip v4.1: simplify New Game reset confirmation modal"
 git push
 ```

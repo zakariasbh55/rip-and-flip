@@ -1065,55 +1065,13 @@
     hydrateMountedImages();
   }
 
-  // ---------- High-Friction Reset Modal ----------
-  function syncResetButton() {
-    const checked = document.getElementById("reset-confirm-check").checked;
-    const typed = document.getElementById("reset-confirm-text").value.trim().toUpperCase() === "RESET";
-    document.getElementById("btn-confirm-reset").disabled = !(checked && typed);
-  }
-
+  // ---------- New Game / Reset Confirmation Modal ----------
   function openResetModal() {
-    const nw = getNetWorth();
-    const uniq = getUniquePlayerIds().size;
-    const psa10 = state.binder.filter(c => c.grade === 10).length;
-    const relics = state.binder.filter(c => getPar(c.parallel).relic).length;
-    document.getElementById("reset-summary").innerHTML = `
-      <div><span class="muted">Day:</span> <strong>${state.day}</strong></div>
-      <div><span class="muted">Cash:</span> <strong>${fmt(state.cash)}</strong></div>
-      <div><span class="muted">Net Worth:</span> <strong>${fmt(nw)}</strong></div>
-      <div><span class="muted">Cards:</span> <strong>${state.binder.length}</strong></div>
-      <div><span class="muted">Registry:</span> <strong>${uniq}/${TOTAL_PLAYERS}</strong></div>
-      <div><span class="muted">Milestones:</span> <strong>${state.unlocked.length}/10</strong></div>`;
-
-    const alertEl = document.getElementById("reset-rare-alert");
-    const warnings = [];
-    if (state.ohtaniLogomanPulled) warnings.push("your 1/1 Shohei Ohtani Logoman Auto");
-    if (psa10 > 0) warnings.push(`${psa10} PSA 10 slab${psa10 > 1 ? "s" : ""}`);
-    if (relics > 0) warnings.push(`${relics} Game-Used Relic${relics > 1 ? "s" : ""}`);
-    if (warnings.length) {
-      alertEl.textContent = `Heads up: You will permanently lose ${warnings.join(", ")}!`;
-      alertEl.hidden = false;
-    } else {
-      alertEl.hidden = true;
-    }
-
-    document.getElementById("reset-confirm-check").checked = false;
-    document.getElementById("reset-clear-photos").checked = false;
-    document.getElementById("reset-confirm-text").value = "";
-    document.getElementById("btn-confirm-reset").disabled = true;
     document.getElementById("modal-reset").hidden = false;
   }
 
   function performHardReset() {
-    const clearPhotos = document.getElementById("reset-clear-photos").checked;
     try { localStorage.removeItem(SAVE_KEY); } catch (_) {}
-    if (clearPhotos) {
-      try {
-        localStorage.removeItem(IMG_CACHE_KEY);
-        localStorage.removeItem(IMG_CACHE_V1_KEY);
-      } catch (_) {}
-      imgCache = {};
-    }
     closeModal("modal-reset");
     filterTag = "all";
     regFilter = "all";
@@ -1123,7 +1081,6 @@
     freshState();
     renderAll();
     openIntro(0);
-    if (clearPhotos) fetchWikiImages(true);
     toast("New game started — Day 1 ($175). Good luck!");
   }
 
@@ -2060,10 +2017,10 @@
       return;
     }
     if (t.closest("#btn-reset") || t.id === "btn-reset-zone") { openResetModal(); return; }
-    if (t.id === "btn-confirm-reset" && !t.disabled) { performHardReset(); return; }
+    if (t.id === "btn-confirm-reset") { performHardReset(); return; }
   });
 
-  // Search, Sort & Reset Friction Inputs
+  // Search & Sort Inputs
   document.addEventListener("input", e => {
     if (e.target.id === "binder-search") {
       const pos = e.target.selectionStart;
@@ -2079,11 +2036,9 @@
       const el = document.getElementById("reg-search");
       if (el) { el.focus(); el.setSelectionRange(pos, pos); }
     }
-    if (e.target.id === "reset-confirm-text") syncResetButton();
   });
   document.addEventListener("change", e => {
     if (e.target.id === "binder-sort") { sortBy = e.target.value; renderBinder(); }
-    if (e.target.id === "reset-confirm-check") syncResetButton();
   });
 
   // 3D Holographic Tilt & Specular Glare

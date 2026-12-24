@@ -1477,53 +1477,8 @@ body {
 }
 .grail-card-slot .tcard-tilt { max-width: 240px; }
 
-/* High-Friction Reset Warning Modal & Danger Zone */
-.modal-reset { max-width: 460px; border-color: rgba(239, 68, 68, 0.55); }
-.danger-summary {
-  background: var(--surface-2);
-  border: 1px solid var(--border);
-  border-radius: 10px;
-  padding: 10px 12px;
-  font-size: 12.5px;
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 5px 10px;
-  margin-bottom: 10px;
-}
-.danger-alert {
-  background: rgba(239, 68, 68, 0.16);
-  border: 1px solid rgba(239, 68, 68, 0.6);
-  color: #fecaca;
-  border-radius: 10px;
-  padding: 8px 10px;
-  font-size: 12px;
-  font-weight: 700;
-  margin-bottom: 10px;
-}
-[data-theme="light"] .danger-alert { color: #991b1b; }
-.reset-check-row {
-  display: flex;
-  align-items: flex-start;
-  gap: 8px;
-  font-size: 12.5px;
-  cursor: pointer;
-  margin-bottom: 8px;
-  user-select: none;
-}
-.reset-check-row input { margin-top: 2px; accent-color: var(--bad); }
-.reset-type-wrap {
-  display: flex;
-  flex-direction: column;
-  gap: 5px;
-  margin-top: 10px;
-}
-.reset-input {
-  width: 100%;
-  flex: none;
-  border-color: rgba(239, 68, 68, 0.45);
-  font-weight: 700;
-  letter-spacing: 0.6px;
-}
+/* New Game / Reset Confirmation Modal & Danger Zone */
+.modal-reset { max-width: 400px; border-color: rgba(239, 68, 68, 0.45); }
 .danger-zone {
   margin-top: 24px;
   border-color: rgba(239, 68, 68, 0.45);
@@ -1544,7 +1499,6 @@ body {
   .btn-reset-text { display: none; }
   .intro-grail-teaser { flex-direction: column; text-align: center; }
   .intro-grail-mini { width: 156px; }
-  .danger-summary { grid-template-columns: 1fr; }
 }
 
 /* ================================================================

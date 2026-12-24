@@ -113,35 +113,17 @@
     </div>
   </div>
 
-  <!-- High-Friction New Game / Reset Warning Modal -->
+  <!-- New Game / Reset Confirmation Modal -->
   <div class="modal-backdrop" id="modal-reset" hidden>
     <div class="modal modal-sm modal-reset" role="dialog" aria-modal="true" aria-labelledby="reset-title">
       <button class="modal-close" data-close="modal-reset" aria-label="Close">✕</button>
-      <h2 class="modal-title" id="reset-title" style="color:var(--bad);">⚠ Start a New Game?</h2>
-      <p class="small muted" style="margin:0 0 10px;">
-        This will <strong>permanently erase your entire save</strong> and restart from Day 1 with <strong>$175</strong>. There is no undo.
+      <h2 class="modal-title" id="reset-title">Start a New Game?</h2>
+      <p class="muted" style="margin:0;">
+        This resets your cash, cards, milestones, and 1/1 status back to Day 1 ($175).
       </p>
-      <div class="danger-summary" id="reset-summary"></div>
-      <div class="danger-alert" id="reset-rare-alert" hidden></div>
-
-      <label class="reset-check-row">
-        <input type="checkbox" id="reset-confirm-check" />
-        <span>Yes, I understand this permanently deletes my cards, cash, milestones, and 1/1 status.</span>
-      </label>
-
-      <label class="reset-check-row">
-        <input type="checkbox" id="reset-clear-photos" />
-        <span>Also clear cached Wikipedia player portraits</span>
-      </label>
-
-      <div class="reset-type-wrap">
-        <label class="small" for="reset-confirm-text">Type <strong>RESET</strong> below to unlock:</label>
-        <input class="input reset-input" id="reset-confirm-text" type="text" placeholder="Type RESET" autocomplete="off" spellcheck="false" />
-      </div>
-
       <div class="modal-footer">
-        <button class="btn btn-ghost" data-close="modal-reset">Cancel &amp; Keep Save</button>
-        <button class="btn btn-danger" id="btn-confirm-reset" disabled>Permanently Start Over</button>
+        <button class="btn btn-ghost" data-close="modal-reset">Cancel</button>
+        <button class="btn btn-danger" id="btn-confirm-reset">Start New Game</button>
       </div>
     </div>
   </div>

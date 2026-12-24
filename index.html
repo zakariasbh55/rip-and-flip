@@ -36,12 +36,13 @@
 
       <div class="header-actions">
         <button class="btn btn-primary btn-sm" id="btn-next-day">Next Day →</button>
+        <button class="btn btn-ghost btn-sm" id="btn-help" title="How to Play">?</button>
         <button class="btn btn-ghost btn-sm" id="btn-theme" title="Toggle theme">☀</button>
-        <button class="btn btn-ghost btn-sm" id="btn-reset" title="Reset save">↺</button>
+        <button class="btn btn-ghost btn-sm btn-reset-hdr" id="btn-reset" title="Start New Game / Reset All Progress">↺ <span class="btn-reset-text">New Game</span></button>
       </div>
     </div>
 
-    <div class="ticker-wrap" aria-label="Live market trends">
+    <div class="ticker-wrap" aria-label="Live market comps">
       <div class="ticker-track" id="ticker-track"></div>
     </div>
 
@@ -51,7 +52,7 @@
       <button class="tab" data-tab="binder">Binder <span class="pill" id="binder-count">0</span></button>
       <button class="tab" data-tab="grading">Grading <span class="pill" id="grade-badge" hidden>0</span></button>
       <button class="tab" data-tab="trade">Trade</button>
-      <button class="tab" data-tab="registry">Registry <span class="pill" id="reg-count">0/50</span></button>
+      <button class="tab" data-tab="registry">Registry <span class="pill" id="reg-count">0/138</span></button>
     </nav>
   </header>
 
@@ -64,6 +65,22 @@
     <section class="panel" id="panel-registry"></section>
   </main>
 
+  <!-- 3-Step Onboarding Pop-Up -->
+  <div class="modal-backdrop modal-locked" id="modal-intro" hidden>
+    <div class="modal modal-intro" role="dialog" aria-modal="true" aria-labelledby="intro-title">
+      <div class="intro-dots" id="intro-dots"></div>
+      <div id="intro-body"></div>
+      <div class="modal-footer intro-footer">
+        <button class="btn btn-ghost btn-sm" id="btn-intro-skip">Skip</button>
+        <div style="display:flex;gap:8px;">
+          <button class="btn" id="btn-intro-back" hidden>← Back</button>
+          <button class="btn btn-primary" id="btn-intro-next">Next →</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Card Inspector -->
   <div class="modal-backdrop" id="modal-inspector" hidden>
     <div class="modal modal-inspector" role="dialog" aria-modal="true">
       <button class="modal-close" data-close="modal-inspector" aria-label="Close">✕</button>
@@ -71,6 +88,7 @@
     </div>
   </div>
 
+  <!-- Trade Picker -->
   <div class="modal-backdrop" id="modal-picker" hidden>
     <div class="modal modal-wide" role="dialog" aria-modal="true">
       <button class="modal-close" data-close="modal-picker" aria-label="Close">✕</button>
@@ -82,13 +100,48 @@
     </div>
   </div>
 
+  <!-- Grail Pull Celebration Overlay -->
+  <div class="modal-backdrop modal-locked" id="modal-grail" hidden>
+    <div class="modal modal-grail" role="dialog" aria-modal="true">
+      <div class="grail-kicker">★ ONE OF ONE PULLED ★</div>
+      <h2 class="grail-title">Shohei Ohtani Logoman Auto!</h2>
+      <p class="muted" style="margin:0 0 12px;">The single rarest card in Rip &amp; Flip—only one copy exists per save. It has been auto-locked in your PC.</p>
+      <div id="grail-card-slot" class="grail-card-slot"></div>
+      <div class="modal-footer" style="justify-content:center;">
+        <button class="btn btn-primary" id="btn-close-grail">Claim Into My Collection →</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- High-Friction New Game / Reset Warning Modal -->
   <div class="modal-backdrop" id="modal-reset" hidden>
-    <div class="modal modal-sm" role="dialog" aria-modal="true">
-      <h2 class="modal-title">Reset Save?</h2>
-      <p class="muted">This clears your bankroll, binder, grading queue, and milestones back to Day 1 ($150). Cached player photos stay saved.</p>
+    <div class="modal modal-sm modal-reset" role="dialog" aria-modal="true" aria-labelledby="reset-title">
+      <button class="modal-close" data-close="modal-reset" aria-label="Close">✕</button>
+      <h2 class="modal-title" id="reset-title" style="color:var(--bad);">⚠ Start a New Game?</h2>
+      <p class="small muted" style="margin:0 0 10px;">
+        This will <strong>permanently erase your entire save</strong> and restart from Day 1 with <strong>$150</strong>. There is no undo.
+      </p>
+      <div class="danger-summary" id="reset-summary"></div>
+      <div class="danger-alert" id="reset-rare-alert" hidden></div>
+
+      <label class="reset-check-row">
+        <input type="checkbox" id="reset-confirm-check" />
+        <span>Yes, I understand this permanently deletes my cards, cash, milestones, and 1/1 status.</span>
+      </label>
+
+      <label class="reset-check-row">
+        <input type="checkbox" id="reset-clear-photos" />
+        <span>Also clear cached Wikipedia player portraits</span>
+      </label>
+
+      <div class="reset-type-wrap">
+        <label class="small" for="reset-confirm-text">Type <strong>RESET</strong> below to unlock:</label>
+        <input class="input reset-input" id="reset-confirm-text" type="text" placeholder="Type RESET" autocomplete="off" spellcheck="false" />
+      </div>
+
       <div class="modal-footer">
-        <button class="btn btn-ghost" data-close="modal-reset">Cancel</button>
-        <button class="btn btn-danger" id="btn-confirm-reset">Reset Game</button>
+        <button class="btn btn-ghost" data-close="modal-reset">Cancel &amp; Keep Save</button>
+        <button class="btn btn-danger" id="btn-confirm-reset" disabled>Permanently Start Over</button>
       </div>
     </div>
   </div>

@@ -1,7 +1,4 @@
-Place your Shohei Ohtani 1/1 Logoman Auto image in this folder using one of these filenames:
+Included asset:
+- ohtani-logoman-auto.jpg — Bundled horizontal 1/1 Shohei Ohtani Topps Dynasty Black Logoman Auto card image (998x716 JPEG, 50th HR & 50th SB Pants).
 
-- ohtani-logoman-auto.jpg (preferred)
-- ohtani-logoman-auto.png
-- ohtani-logoman-auto.webp
-
-The game automatically checks .jpg -> .png -> .webp. While no file is present, Rip & Flip renders a bespoke Gold MLB-style Logoman Auto 1/1 card fallback using Shohei Ohtani's cached Wikipedia portrait.
+The game checks assets/ohtani-logoman-auto.jpg first, then .png and .webp if you ever swap it out, and keeps a bespoke Gold Logoman Auto fallback card if the file is removed.

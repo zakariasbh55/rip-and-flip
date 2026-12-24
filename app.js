@@ -557,6 +557,16 @@
 
   // ---------- 2-Stage Wikimedia Portrait Fetching & Caching ----------
   function hydrateMountedImages() {
+    document.querySelectorAll("img.grail-art").forEach(img => {
+      if (img.complete && img.naturalWidth > 0) {
+        const gWrap = img.parentElement;
+        const inner = img.closest(".tcard-inner");
+        const tc = img.closest(".tcard");
+        if (gWrap) gWrap.classList.add("has-custom-art");
+        if (inner) inner.classList.add("has-custom-art-wrap");
+        if (tc) tc.classList.add("has-custom-art-card");
+      }
+    });
     document.querySelectorAll("img[data-slug]").forEach(img => {
       const slug = img.getAttribute("data-slug");
       const src = getCachedPhoto(slug);
@@ -757,7 +767,7 @@
     // Special 1/1 Shohei Ohtani Logoman Auto card rendering:
     // Displays stored custom image assets/ohtani-logoman-auto.(jpg|png|webp) if present; otherwise bespoke Gold Logoman Auto fallback!
     if (par.grail) {
-      const grailImg = `<img class="grail-art" src="${esc(LOGOMAN.imgs[0])}" data-gidx="0" alt="Shohei Ohtani 1/1 Logoman Auto" onload="this.parentElement.classList.add('has-custom-art');this.closest('.tcard-inner').classList.add('has-custom-art-wrap')" onerror="window.RF_GRAIL_FALLBACK(this)" />`;
+      const grailImg = `<img class="grail-art" src="${esc(LOGOMAN.imgs[0])}" data-gidx="0" alt="Shohei Ohtani 1/1 Topps Dynasty Black Logoman Auto" onload="this.parentElement.classList.add('has-custom-art');this.closest('.tcard-inner').classList.add('has-custom-art-wrap');this.closest('.tcard').classList.add('has-custom-art-card')" onerror="window.RF_GRAIL_FALLBACK(this)" />`;
       const inner = `
         <div class="tcard set-grail p-ohtani-logoman">
           <div class="tcard-inner">
@@ -806,14 +816,15 @@
         body = `
           <div class="slab">
             <div class="slab-label">
-              <div class="slab-label-left">Shohei Ohtani<small>1/1 Gold Logoman Auto #${esc(card.cert)}</small></div>
+              <div class="slab-label-left">Shohei Ohtani<small>1/1 Dynasty Black Logoman Auto #${esc(card.cert)}</small></div>
               <div class="slab-grade"><span>${esc(gTag)}</span>${card.grade}</div>
             </div>
             ${inner}
           </div>`;
       }
       const inspectAttr = opts.noInspect ? "" : `data-inspect="${card.id}"`;
-      return `<div class="tcard-wrap ${opts.cls || ""}"><div class="tcard-tilt" ${inspectAttr}>${body}</div></div>`;
+      const slabCls = card.grade ? " has-slab" : "";
+      return `<div class="tcard-wrap wrap-landscape ${opts.cls || ""}"><div class="tcard-tilt tcard-landscape${slabCls}" ${inspectAttr}>${body}</div></div>`;
     }
 
     const shield = p.tier === "rc"
@@ -950,7 +961,7 @@
             <div style="text-align:left;">
               <div style="font-weight:900;font-size:14px;color:#fde047;">★ 1/1 Shohei Ohtani Logoman Auto</div>
               <div class="small muted" style="margin-top:3px;">
-                The single rarest card in the entire game—roughly royal-flush odds in sealed packs (strongest shot in Jumbo &amp; the $300 Vault Hit Box). <strong>Only one copy can ever exist per save</strong>, and pulling it locks in an instant centerpiece worth thousands raw—or $18,000+ as a PSA 10.
+                The single rarest card in the entire game—Topps Dynasty Black 50th HR &amp; 50th SB Pants Logoman Auto, at roughly royal-flush odds (strongest shot in Jumbo &amp; the $300 Vault Hit Box). <strong>Only one copy can ever exist per save</strong>, auto-locked in your PC and worth thousands raw—or $18,000+ as a PSA 10.
               </div>
             </div>
           </div>
@@ -989,6 +1000,7 @@
   function openGrailOverlay(card) {
     document.getElementById("grail-card-slot").innerHTML = cardHtml(card, { noInspect: true, hideLock: true });
     document.getElementById("modal-grail").hidden = false;
+    hydrateMountedImages();
   }
 
   // ---------- High-Friction Reset Modal ----------
@@ -1561,6 +1573,7 @@
     renderRegistry();
     document.querySelectorAll(".tab").forEach(b => b.classList.toggle("active", b.dataset.tab === activeTab));
     document.querySelectorAll(".panel").forEach(p => p.classList.toggle("active", p.id === "panel-" + activeTab));
+    hydrateMountedImages();
     safeSave();
   }
 
@@ -1587,11 +1600,14 @@
     const vd = variantDesc(c);
     const metaParts = [c.set, par.grail ? "1/1" : p.cardNum, vd, c.grade ? `PSA ${c.grade}` : "Raw"].filter(Boolean);
     const checklistLine = par.grail
-      ? "One-of-One Ultimate Chase Card — max 1 copy per game."
+      ? "Topps Dynasty Black • 50th HR & 50th SB Pants • Topps Certified Autograph Issue — max 1 copy per game."
       : [p.rels, p.variant, p.lateRc ? "Late-Call Rookie" : ""].filter(Boolean).join(" • ");
 
+    const inspModal = document.querySelector("#modal-inspector .modal-inspector");
+    if (inspModal) inspModal.classList.toggle("is-landscape", Boolean(par.grail));
+
     document.getElementById("inspector-body").innerHTML = `
-      <div class="inspector-layout">
+      <div class="inspector-layout ${par.grail ? "is-landscape" : ""}">
         <div class="inspector-card">${cardHtml(c, { noInspect: true })}</div>
         <div>
           <h2 style="margin:0 0 2px;">${esc(p.name)}</h2>
@@ -1623,6 +1639,7 @@
         </div>
       </div>`;
     document.getElementById("modal-inspector").hidden = false;
+    hydrateMountedImages();
   }
 
   function openTradePicker(tradeId) {

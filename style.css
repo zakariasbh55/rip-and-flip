@@ -1295,13 +1295,14 @@ body {
   box-shadow: 0 0 24px rgba(250, 204, 21, 0.25);
 }
 .intro-grail-mini {
-  width: 68px;
-  aspect-ratio: 2.5 / 3.5;
-  border-radius: 6px;
+  width: 118px;
+  aspect-ratio: 3.5 / 2.5;
+  border-radius: 7px;
   flex-shrink: 0;
   overflow: hidden;
   background: linear-gradient(145deg, #451a03, #fbbf24 50%, #0f172a);
   border: 2px solid #fef08a;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.55);
   display: grid;
   place-items: center;
   position: relative;
@@ -1312,6 +1313,7 @@ body {
   width: 100%;
   height: 100%;
   object-fit: cover;
+  object-position: center;
 }
 
 /* Shohei Ohtani 1/1 Logoman Auto Card Design */
@@ -1353,8 +1355,9 @@ body {
   inset: 0;
   width: 100%;
   height: 100%;
-  object-fit: contain;
-  background: radial-gradient(circle at 50% 45%, #221909, #09090b 85%);
+  object-fit: cover;
+  object-position: center;
+  background: #09090b;
   z-index: 12;
 }
 .grail-full-img.has-custom-art .tcard-photo,
@@ -1367,9 +1370,51 @@ body {
   opacity: 0;
   pointer-events: none;
 }
-.p-ohtani-logoman .tcard-glare { z-index: 13; opacity: 0.45; }
-.p-ohtani-logoman .lock-stamp { z-index: 14; top: 2.2cqw; right: 2.4cqw; }
+.p-ohtani-logoman .tcard-glare { z-index: 13; opacity: 0.28; }
+.p-ohtani-logoman .tcard-tilt:hover .tcard-glare { opacity: 0.4; }
+.p-ohtani-logoman .lock-stamp { z-index: 14; top: 2.2cqw; right: 2.4cqw; font-size: 4.5cqw; }
 .p-ohtani-logoman .tcard-shards { z-index: 13; }
+.tcard-inner.has-custom-art-wrap .tcard-shards { opacity: 0.14; }
+.p-ohtani-logoman.has-custom-art-card::after { opacity: 0.22; }
+
+/* Landscape framing for horizontal 1/1 Shohei Ohtani Topps Dynasty Black Logoman Auto */
+.flip-back {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.tcard-tilt.tcard-landscape {
+  aspect-ratio: 3.5 / 2.5;
+  max-width: 100%;
+}
+.tcard-tilt.tcard-landscape.has-slab {
+  aspect-ratio: 3.5 / 2.95;
+}
+.binder-item .tcard-wrap.wrap-landscape {
+  aspect-ratio: 2.5 / 3.5;
+  align-items: center;
+  width: 100%;
+  max-width: 192px;
+  margin: 0 auto;
+}
+.tcard-tilt.tcard-landscape .tcard {
+  padding: 2cqw;
+}
+.tcard-tilt.tcard-landscape .slab-label {
+  padding: 3px 6px;
+}
+.tcard-tilt.tcard-landscape .slab-label-left {
+  max-width: 74%;
+}
+.modal-grail { max-width: 520px; }
+.grail-card-slot .tcard-tilt.tcard-landscape { max-width: 420px; }
+.modal-inspector.is-landscape { max-width: 770px; }
+.inspector-layout.is-landscape { grid-template-columns: 325px 1fr; }
+.inspector-card .tcard-tilt.tcard-landscape { max-width: 325px; }
+@media (max-width: 680px) {
+  .inspector-layout.is-landscape { grid-template-columns: 1fr; justify-items: center; }
+  .inspector-card .tcard-tilt.tcard-landscape { max-width: 100%; }
+}
 .grail-full-badge {
   position: absolute;
   top: 2.2cqw;
@@ -1498,5 +1543,6 @@ body {
 @media (max-width: 520px) {
   .btn-reset-text { display: none; }
   .intro-grail-teaser { flex-direction: column; text-align: center; }
+  .intro-grail-mini { width: 156px; }
   .danger-summary { grid-template-columns: 1fr; }
 }

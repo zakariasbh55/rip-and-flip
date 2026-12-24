@@ -315,8 +315,8 @@ body {
   width: 100%;
 }
 .flip-slot {
-  width: 186px;
-  height: 260px;
+  width: 192px;
+  height: 269px;
   perspective: 1000px;
   cursor: pointer;
 }
@@ -402,7 +402,7 @@ body {
 .slab {
   width: 100%;
   height: 100%;
-  padding: 6px;
+  padding: 4px;
   border-radius: 11px;
   background: linear-gradient(155deg, rgba(255, 255, 255, 0.28), rgba(203, 213, 225, 0.08));
   border: 1.5px solid rgba(255, 255, 255, 0.48);
@@ -445,7 +445,7 @@ body {
   --name-last-bg: linear-gradient(90deg, rgba(241, 245, 249, 0.94), rgba(203, 213, 225, 0.90) 68%, rgba(241, 245, 249, 0.5));
   --name-last-ink: #1e293b;
   background: var(--border-bg);
-  padding: 2.8cqw;
+  padding: 3px;
 }
 
 /* Set-level Border Palettes */
@@ -513,7 +513,7 @@ body {
   position: relative;
   width: 100%;
   height: 100%;
-  border-radius: 3.5cqw;
+  border-radius: 5px;
   overflow: hidden;
   background: #0f172a;
   display: flex;
@@ -577,7 +577,7 @@ body {
   display: flex;
   align-items: center;
   justify-content: center;
-  padding-left: 11.5cqw; /* keep centered player clear of left team rail */
+  padding-left: 10.2cqw; /* keep centered player clear of left team rail */
 }
 .tcard-photo img {
   position: absolute;
@@ -645,7 +645,7 @@ body {
   top: 2.5%;
   bottom: 15.5%;
   left: 0;
-  width: 11.8cqw;
+  width: 10.4cqw;
   z-index: 8;
   display: flex;
   align-items: center;
@@ -658,7 +658,7 @@ body {
 .tcard-rail-text {
   writing-mode: vertical-rl;
   transform: rotate(180deg);
-  font-size: 8.6cqw;
+  font-size: 7.6cqw;
   font-weight: 900;
   letter-spacing: 0.08em;
   text-transform: uppercase;
@@ -673,7 +673,7 @@ body {
 .tcard-brand-stamp {
   position: absolute;
   top: 2.6cqw;
-  left: 14cqw;
+  left: 12.6cqw;
   z-index: 9;
   font-size: 4.5cqw;
   font-weight: 900;
@@ -690,7 +690,7 @@ body {
 .tcard-tier-shield {
   position: absolute;
   top: 2.6cqw;
-  left: 28cqw;
+  left: 26.5cqw;
   z-index: 9;
   font-size: 3.9cqw;
   font-weight: 900;
@@ -882,7 +882,7 @@ body {
 .tcard-bottom {
   position: relative;
   z-index: 9;
-  height: 19cqw;
+  height: 17.5cqw;
   flex-shrink: 0;
   background: var(--name-last-bg);
   display: flex;
@@ -916,12 +916,12 @@ body {
      0 1.2cqw 2.8cqw rgba(0, 0, 0, 0.65);
   z-index: 10;
 }
-.tcard-mono.mono-sm { font-size: 7.4cqw; }
+.tcard-mono.mono-sm { font-size: 5.8cqw; letter-spacing: -0.04em; }
 
 /* Two-Line Player Name (First italic above, Last heavy block on silver strip) */
 .tcard-namebox {
-  margin-left: 15.5cqw;
-  margin-right: 17cqw;
+  margin-left: 16cqw;
+  margin-right: 16cqw;
   min-width: 0;
   flex: 1;
   display: flex;
@@ -932,8 +932,8 @@ body {
 }
 .tcard-first {
   position: relative;
-  transform: translateY(-0.5cqw);
-  font-size: 6.4cqw;
+  transform: translateY(-0.4cqw);
+  font-size: 5.4cqw;
   font-style: italic;
   font-weight: 900;
   text-transform: uppercase;
@@ -950,7 +950,7 @@ body {
   text-overflow: ellipsis;
 }
 .tcard-last {
-  font-size: 8.6cqw;
+  font-size: 7.8cqw;
   font-weight: 900;
   text-transform: uppercase;
   letter-spacing: -0.02em;
@@ -959,8 +959,8 @@ body {
   overflow: hidden;
   text-overflow: ellipsis;
 }
-.tcard-last.long { font-size: 6.8cqw; }
-.tcard-last.xlong { font-size: 5.5cqw; }
+.tcard-last.long { font-size: 6.3cqw; }
+.tcard-last.xlong { font-size: 5.1cqw; }
 
 /* Parallel / Variant Pill (ONLY shown on non-base cards — NEVER "Base") */
 .tcard-varpill {
@@ -1398,7 +1398,7 @@ body {
   margin: 0 auto;
 }
 .tcard-tilt.tcard-landscape .tcard {
-  padding: 2cqw;
+  padding: 3px;
 }
 .tcard-tilt.tcard-landscape .slab-label {
   padding: 3px 6px;
@@ -1546,3 +1546,80 @@ body {
   .intro-grail-mini { width: 156px; }
   .danger-summary { grid-template-columns: 1fr; }
 }
+
+/* ================================================================
+   v4 ADDITIONS: 9-Tier Pack Grid, New Set Themes, Prospect 1ST Badge
+   ================================================================ */
+.pack-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(265px, 1fr));
+  gap: 12px;
+}
+
+.tcard-tier-shield.prospect {
+  background: linear-gradient(135deg, #0284c7, #06b6d4);
+  color: #ffffff;
+  border-color: #e0f2fe;
+}
+
+/* Give mono-sm (3-char monograms like MLB/SOX/STL) clean horizontal clearance */
+.tcard-bottom.has-wide-mono .tcard-namebox { margin-left: 17.8cqw; }
+.tcard-mono { max-width: 15cqw; overflow: hidden; white-space: nowrap; }
+
+/* New Set Outer Border Palettes (thin 3px rim — full-bleed photos!) */
+.set-openingday {
+  --border-bg: linear-gradient(155deg, #e2e8f0 0%, #93c5fd 50%, #e2e8f0 100%);
+  --name-last-bg: linear-gradient(90deg, rgba(239, 246, 255, 0.94), rgba(191, 219, 254, 0.88) 72%, rgba(239, 246, 255, 0.45));
+  --name-last-ink: #0f172a;
+}
+.set-stadium {
+  --border-bg: linear-gradient(155deg, #1e293b 0%, #475569 50%, #0f172a 100%);
+  --rail-stroke: #f8fafc;
+  --name-last-bg: linear-gradient(90deg, rgba(15, 23, 42, 0.9), rgba(30, 41, 59, 0.82) 72%, rgba(15, 23, 42, 0.4));
+  --name-last-ink: #f8fafc;
+}
+.set-bowman {
+  --border-bg: linear-gradient(145deg, #0369a1 0%, #e0f2fe 46%, #0ea5e9 78%, #0c4a6e 100%);
+  --rail-stroke: #e0f2fe;
+  --name-last-bg: linear-gradient(90deg, rgba(240, 249, 255, 0.95), rgba(186, 230, 253, 0.88) 70%, rgba(240, 249, 255, 0.45));
+  --name-last-ink: #0c4a6e;
+}
+.set-bowmanbest {
+  --border-bg: linear-gradient(145deg, #0f172a 0%, #f59e0b 32%, #f8fafc 55%, #0284c7 82%, #0f172a 100%);
+  --rail-stroke: #fef3c7;
+  --name-last-bg: linear-gradient(90deg, rgba(15, 23, 42, 0.94), rgba(30, 41, 59, 0.88) 72%, rgba(245, 158, 11, 0.35));
+  --name-last-ink: #fef9c3;
+}
+.set-cosmic {
+  --border-bg: linear-gradient(135deg, #312e81 0%, #ec4899 35%, #38bdf8 68%, #facc15 100%);
+  --rail-stroke: #e0e7ff;
+  --name-last-bg: linear-gradient(90deg, rgba(15, 10, 40, 0.94), rgba(49, 46, 129, 0.86) 72%, rgba(236, 72, 153, 0.4));
+  --name-last-ink: #f0f9ff;
+}
+
+.set-bowman .tcard-shards,
+.set-bowmanbest .tcard-shards,
+.set-cosmic .tcard-shards { opacity: 0.38; }
+
+/* New Foil Pack Designs */
+.foil-pack.pack-openingday { background: linear-gradient(145deg, #1d4ed8, #38bdf8, #e0f2fe 50%, #0f172a); }
+.foil-pack.pack-stadium { background: linear-gradient(145deg, #09090b, #334155, #e2e8f0 46%, #b45309 80%, #09090b); }
+.foil-pack.pack-bowman { background: linear-gradient(145deg, #0c4a6e, #0284c7, #bae6fd 50%, #0f172a); }
+.foil-pack.pack-bowmanbest { background: linear-gradient(145deg, #1e1b4b, #0ea5e9, #fde047 50%, #1e293b); }
+.foil-pack.pack-cosmic { background: linear-gradient(145deg, #1e1b4b, #7e22ce, #ec4899 48%, #38bdf8 78%, #09090b); }
+
+/* Keep pack tier chip tidy */
+.pack-tier-pill {
+  display: inline-block;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.4px;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: var(--surface-2);
+  color: var(--muted);
+  margin-bottom: 4px;
+}
+.pack-tier-pill.tier-budget { color: var(--good); background: rgba(34, 197, 94, 0.14); }
+.pack-tier-pill.tier-mid { color: var(--accent-2); background: rgba(56, 189, 248, 0.14); }
+.pack-tier-pill.tier-high { color: var(--accent); background: rgba(245, 158, 11, 0.16); }

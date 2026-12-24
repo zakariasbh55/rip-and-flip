@@ -5,7 +5,7 @@
   const SAVE_KEY = "rip_and_flip_v1"; // preserves v1/v2 saves cleanly
   const IMG_CACHE_KEY = "rip_and_flip_img_cache_v2";
   const IMG_CACHE_V1_KEY = "rip_and_flip_img_cache_v1";
-  const SHOW_FEE = 25;
+  const SHOW_FEE = 20;
   const IMG_NONE = "__NONE__";
 
   // Lookup maps
@@ -79,12 +79,12 @@
   const showUnlockedToday = () => isShowOpen() && (hasPerk(4) || state.showPaidDay === state.day);
 
   // Dynamic perk-scaled economy parameters
-  const gradeFee = () => hasPerk(6) ? 20 : 35;
+  const gradeFee = () => hasPerk(6) ? 18 : 30;
   const gradeDays = () => hasPerk(8) ? 1 : 2;
   const gradeCap = () => hasPerk(9) ? 8 : hasPerk(6) ? 5 : hasPerk(1) ? 3 : 1;
-  const vaultPct = () => hasPerk(7) ? 0.88 : hasPerk(2) ? 0.84 : 0.80;
+  const vaultPct = () => hasPerk(7) ? 0.90 : hasPerk(2) ? 0.86 : 0.83;
   const showSingleCount = () => hasPerk(8) ? 6 : 4;
-  const packRelicChance = pk => (pk.id === "vaultbox" && hasPerk(9)) ? 0.14 : pk.relicChance;
+  const packRelicChance = pk => (pk.id === "vaultbox" && hasPerk(9)) ? 0.22 : pk.relicChance;
 
   // Safe image fallback chain for the stored 1/1 Shohei Ohtani Logoman Auto card photo
   window.RF_GRAIL_FALLBACK = function (img) {
@@ -209,6 +209,7 @@
   function matchesTag(card, tag) {
     const p = getPlayer(card.pid);
     if (tag === "rc") return p.tier === "rc";
+    if (tag === "prospect") return p.tier === "prospect";
     if (tag === "hof") return p.tier === "hof";
     if (tag === "pitch") return p.pos.includes("P");
     if (tag === "graded") return Boolean(card.grade);
@@ -254,7 +255,7 @@
     const par = getPar(card.parallel);
 
     if (shopId === "rawdeal") {
-      const pct = (card.parallel === "base" && !card.grade) ? 0.58 : 0.66;
+      const pct = (card.parallel === "base" && !card.grade) ? 0.62 : 0.70;
       return { ok: true, amount: Math.max(1, Math.round(val * pct)), pct };
     }
     if (shopId === "vault") {
@@ -309,23 +310,66 @@
   }
 
   function pickPackPlayer(packId) {
-    if (packId === "heritage") {
-      const r = Math.random();
-      if (r < 0.14) return pick(PLAYERS.filter(p => p.tier === "hof"));
-      if (r < 0.30) return pick(PLAYERS.filter(p => p.tier === "rc"));
-      const low = PLAYERS.filter(p => p.tier === "star" && p.baseVal <= 10);
-      return r < 0.80 ? pick(low) : pick(PLAYERS.filter(p => p.tier === "star"));
-    }
-    if (packId === "chrome" || packId === "jumbo") {
-      const r = Math.random();
-      if (r < 0.34) return pick(PLAYERS.filter(p => p.tier === "rc"));
-      if (r < 0.45) return pick(PLAYERS.filter(p => p.tier === "hof"));
-      return pick(PLAYERS.filter(p => p.tier === "star"));
-    }
     const r = Math.random();
-    if (r < 0.62) return pick(PLAYERS.filter(p => p.tier === "hof"));
-    if (r < 0.82) return pick(PLAYERS.filter(p => p.tier === "rc"));
-    return pick(PLAYERS.filter(p => p.tier === "star"));
+    const stars = PLAYERS.filter(p => p.tier === "star");
+    const lowStars = stars.filter(p => p.baseVal <= 10);
+    const rcs = PLAYERS.filter(p => p.tier === "rc");
+    const pros = PLAYERS.filter(p => p.tier === "prospect");
+    const hofs = PLAYERS.filter(p => p.tier === "hof");
+
+    if (packId === "openingday") {
+      if (r < 0.04) return pick(hofs);
+      if (r < 0.12) return pick(pros);
+      if (r < 0.28) return pick(rcs);
+      return r < 0.88 ? pick(lowStars) : pick(stars);
+    }
+    if (packId === "stadiumclub") {
+      if (r < 0.18) return pick(hofs);
+      if (r < 0.24) return pick(pros);
+      if (r < 0.40) return pick(rcs);
+      return r < 0.82 ? pick(lowStars) : pick(stars);
+    }
+    if (packId === "heritage") {
+      if (r < 0.18) return pick(hofs);
+      if (r < 0.26) return pick(pros);
+      if (r < 0.48) return pick(rcs);
+      return r < 0.84 ? pick(lowStars) : pick(stars);
+    }
+    if (packId === "bowmanchrome") {
+      if (r < 0.44) return pick(pros);
+      if (r < 0.70) return pick(rcs);
+      if (r < 0.78) return pick(hofs);
+      return pick(stars);
+    }
+    if (packId === "bowmanbest") {
+      if (r < 0.28) return pick(pros);
+      if (r < 0.54) return pick(rcs);
+      if (r < 0.66) return pick(hofs);
+      return pick(stars);
+    }
+    if (packId === "chrome") {
+      if (r < 0.34) return pick(rcs);
+      if (r < 0.42) return pick(pros);
+      if (r < 0.56) return pick(hofs);
+      return pick(stars);
+    }
+    if (packId === "jumbo") {
+      if (r < 0.30) return pick(rcs);
+      if (r < 0.40) return pick(pros);
+      if (r < 0.58) return pick(hofs);
+      return pick(stars);
+    }
+    if (packId === "cosmicpristine") {
+      if (r < 0.28) return pick(hofs);
+      if (r < 0.50) return pick(rcs);
+      if (r < 0.60) return pick(pros);
+      return pick(stars);
+    }
+    // vaultbox
+    if (r < 0.58) return pick(hofs);
+    if (r < 0.78) return pick(rcs);
+    if (r < 0.84) return pick(pros);
+    return pick(stars);
   }
 
   function pickPackParallel(packDef, player) {
@@ -335,39 +379,55 @@
     }
 
     const packId = packDef.id;
-    if (packId === "heritage") {
-      const odds = [
-        { key: "base", odd: 86.0 }, { key: "refractor", odd: 9.0 },
+    const oddsTable = {
+      openingday: [
+        { key: "base", odd: 85.0 }, { key: "refractor", odd: 10.0 },
         { key: "prism", odd: 2.8 }, { key: "blue", odd: 1.2 },
-        { key: "gold", odd: 0.55 }, { key: "auto", odd: 0.30 },
-        { key: "red", odd: 0.12 }, { key: "super", odd: 0.03 }
-      ];
-      return rollWeighted(odds).key;
-    }
-    if (packId === "chrome") {
-      return rollWeighted(D.PARALLELS).key;
-    }
-    if (packId === "jumbo") {
-      const odds = [
-        { key: "base", odd: 63.0 }, { key: "refractor", odd: 18.0 },
-        { key: "prism", odd: 8.5 }, { key: "blue", odd: 5.0 },
-        { key: "gold", odd: 2.8 }, { key: "auto", odd: 1.9 },
-        { key: "red", odd: 0.65 }, { key: "super", odd: 0.15 }
-      ];
-      return rollWeighted(odds).key;
-    }
-    if (player.tier === "hof") {
-      const odds = [
-        { key: "blue", odd: 42 }, { key: "gold", odd: 28 },
-        { key: "auto", odd: 19 }, { key: "red", odd: 9 }, { key: "super", odd: 2 }
-      ];
-      return rollWeighted(odds).key;
-    }
-    const odds = [
-      { key: "blue", odd: 34 }, { key: "gold", odd: 32 },
-      { key: "auto", odd: 22 }, { key: "red", odd: 10 }, { key: "super", odd: 2 }
-    ];
-    return rollWeighted(odds).key;
+        { key: "gold", odd: 0.55 }, { key: "auto", odd: 0.31 },
+        { key: "red", odd: 0.11 }, { key: "super", odd: 0.03 }
+      ],
+      stadiumclub: [
+        { key: "base", odd: 79.0 }, { key: "refractor", odd: 12.5 },
+        { key: "prism", odd: 4.5 }, { key: "blue", odd: 2.1 },
+        { key: "gold", odd: 1.0 }, { key: "auto", odd: 0.60 },
+        { key: "red", odd: 0.24 }, { key: "super", odd: 0.06 }
+      ],
+      heritage: [
+        { key: "base", odd: 78.5 }, { key: "refractor", odd: 12.5 },
+        { key: "prism", odd: 4.7 }, { key: "blue", odd: 2.2 },
+        { key: "gold", odd: 1.1 }, { key: "auto", odd: 0.65 },
+        { key: "red", odd: 0.28 }, { key: "super", odd: 0.07 }
+      ],
+      bowmanchrome: [
+        { key: "base", odd: 70.0 }, { key: "refractor", odd: 16.0 },
+        { key: "prism", odd: 7.0 }, { key: "blue", odd: 3.5 },
+        { key: "gold", odd: 1.8 }, { key: "auto", odd: 1.10 },
+        { key: "red", odd: 0.48 }, { key: "super", odd: 0.12 }
+      ],
+      chrome: D.PARALLELS,
+      bowmanbest: [
+        { key: "base", odd: 56.0 }, { key: "refractor", odd: 21.5 },
+        { key: "prism", odd: 10.5 }, { key: "blue", odd: 5.8 },
+        { key: "gold", odd: 3.1 }, { key: "auto", odd: 1.9 },
+        { key: "red", odd: 0.90 }, { key: "super", odd: 0.30 }
+      ],
+      jumbo: [
+        { key: "base", odd: 50.0 }, { key: "refractor", odd: 22.0 },
+        { key: "prism", odd: 11.5 }, { key: "blue", odd: 6.8 },
+        { key: "gold", odd: 4.4 }, { key: "auto", odd: 3.2 },
+        { key: "red", odd: 1.6 }, { key: "super", odd: 0.50 }
+      ],
+      cosmicpristine: [
+        { key: "refractor", odd: 32.0 }, { key: "prism", odd: 26.0 },
+        { key: "blue", odd: 19.0 }, { key: "gold", odd: 12.0 },
+        { key: "auto", odd: 7.0 }, { key: "red", odd: 3.0 },
+        { key: "super", odd: 1.0 }
+      ],
+      vaultbox: player.tier === "hof"
+        ? [{ key: "blue", odd: 26 }, { key: "gold", odd: 28 }, { key: "auto", odd: 26 }, { key: "red", odd: 15 }, { key: "super", odd: 5 }]
+        : [{ key: "blue", odd: 20 }, { key: "gold", odd: 28 }, { key: "auto", odd: 29 }, { key: "red", odd: 17 }, { key: "super", odd: 6 }]
+    };
+    return rollWeighted(oddsTable[packId] || D.PARALLELS).key;
   }
 
   // ---------- Daily Generators ----------
@@ -406,7 +466,7 @@
       const pl = pick(PLAYERS);
       const setName = Math.random() < 0.25 && pl.tier === "hof" ? "Vault Relic" : "2026 Topps Chrome";
       let parKey;
-      if (Math.random() < 0.04) {
+      if (Math.random() < 0.06) {
         parKey = rollWeighted(D.RELICS.slice(0, 4)).key;
       } else {
         const parOdds = setName === "Vault Relic"
@@ -417,7 +477,7 @@
       const grade = Math.random() < 0.3 ? pick([8, 9]) : null;
       const card = makeCard(pl.id, setName, parKey, grade, 0);
       const comp = getCardValue(card);
-      const price = Math.max(5, Math.round(comp * (0.76 + Math.random() * 0.14)));
+      const price = Math.max(5, Math.round(comp * (0.72 + Math.random() * 0.14)));
       singles.push({ card, price, sold: false });
     }
     state.showSingles = singles;
@@ -447,7 +507,7 @@
         trader: t.name,
         want: t.want,
         wantLabel: t.label,
-        greed: Number((1.05 + Math.random() * 0.10).toFixed(2)),
+        greed: Number((1.03 + Math.random() * 0.07).toFixed(2)),
         maxCashOut: Math.min(120, Math.round(offerVal * 0.45)),
         offerCards,
         pickedIds: [],
@@ -460,7 +520,7 @@
   function freshState() {
     state = {
       day: 1,
-      cash: 150,
+      cash: 175,
       shop: "rawdeal",
       showPaidDay: 0,
       theme: "dark",
@@ -509,11 +569,11 @@
     const avg4 = (a, b, c, d) => Math.min(100, Math.round(((Math.min(a, 1) + Math.min(b, 1) + Math.min(c, 1) + Math.min(d, 1)) / 4) * 100));
 
     return [
-      { id: 1, ok: nw >= 600 && uniq >= 20, pct: Math.min(100, Math.round((Math.min(nw / 600, 1) + Math.min(uniq / 20, 1)) * 50)), prog: `${fmt(nw)} / $600 NW • ${uniq}/20 players` },
+      { id: 1, ok: nw >= 600 && uniq >= 25, pct: Math.min(100, Math.round((Math.min(nw / 600, 1) + Math.min(uniq / 25, 1)) * 50)), prog: `${fmt(nw)} / $600 NW • ${uniq}/25 players` },
       { id: 2, ok: nw >= 2500 && psa10 >= 1, pct: Math.min(100, Math.round((Math.min(nw / 2500, 1) + Math.min(psa10 / 1, 1)) * 50)), prog: `${fmt(nw)} / $2,500 NW • ${psa10}/1 PSA 10` },
       { id: 3, ok: nw >= 12000 && maxVal >= 1000, pct: Math.min(100, Math.round((Math.min(nw / 12000, 1) + Math.min(maxVal / 1000, 1)) * 50)), prog: `${fmt(nw)} / $12,000 NW • Top card ${fmt(maxVal)} / $1,000` },
-      { id: 4, ok: nw >= 40000 && uniq >= 80 && gradedHof >= 3, pct: avg3(nw / 40000, uniq / 80, gradedHof / 3), prog: `${fmt(nw)} / $40k • ${uniq}/80 players • ${gradedHof}/3 Graded HOF` },
-      { id: 5, ok: nw >= 100000 && uniq >= TOTAL_PLAYERS && chaseHit, pct: avg3(nw / 100000, uniq / TOTAL_PLAYERS, chaseHit ? 1 : 0), prog: `${fmt(nw)} / $100k • ${uniq}/${TOTAL_PLAYERS} players • Chase Hit: ${chaseHit ? "Yes" : "No"}` },
+      { id: 4, ok: nw >= 40000 && uniq >= 100 && gradedHof >= 3, pct: avg3(nw / 40000, uniq / 100, gradedHof / 3), prog: `${fmt(nw)} / $40k • ${uniq}/100 players • ${gradedHof}/3 Graded HOF` },
+      { id: 5, ok: nw >= 100000 && uniq >= 150 && chaseHit, pct: avg3(nw / 100000, uniq / 150, chaseHit ? 1 : 0), prog: `${fmt(nw)} / $100k • ${uniq}/150 players • Chase Hit: ${chaseHit ? "Yes" : "No"}` },
       { id: 6, ok: nw >= 200000 && psa10 >= 5 && relicCount >= 2, pct: avg3(nw / 200000, psa10 / 5, relicCount / 2), prog: `${fmt(nw)} / $200k • ${psa10}/5 PSA 10 • ${relicCount}/2 Relics` },
       { id: 7, ok: nw >= 450000 && maxVal >= 3500 && gradedHof >= 10, pct: avg3(nw / 450000, maxVal / 3500, gradedHof / 10), prog: `${fmt(nw)} / $450k • Top ${fmt(maxVal)} / $3.5k • ${gradedHof}/10 Graded HOF` },
       { id: 8, ok: nw >= 900000 && over2k >= 5 && relicCount >= 6, pct: avg3(nw / 900000, over2k / 5, relicCount / 6), prog: `${fmt(nw)} / $900k • ${over2k}/5 cards $2k+ • ${relicCount}/6 Relics` },
@@ -636,7 +696,7 @@
       }
     }
 
-    const toSearch = unresolved.slice(0, 60);
+    const toSearch = unresolved.slice(0, 80);
     for (const p of toSearch) {
       try {
         const lastWord = p.ascii.replace(/\b(jr|sr|ii|iii)\.?$/i, "").trim().split(/\s+/).pop().toLowerCase();
@@ -829,9 +889,11 @@
 
     const shield = p.tier === "rc"
       ? `<span class="tcard-tier-shield">RC</span>`
-      : p.tier === "hof"
-        ? `<span class="tcard-tier-shield hof">HOF</span>`
-        : "";
+      : p.tier === "prospect"
+        ? `<span class="tcard-tier-shield prospect">1ST</span>`
+        : p.tier === "hof"
+          ? `<span class="tcard-tier-shield hof">HOF</span>`
+          : "";
 
     const archStroke = (setObj.cls === "set-vault" || par.key === "gold" || par.key === "super" || par.key === "relic_logo")
       ? "#fde68a"
@@ -877,7 +939,7 @@
           ${shield}
           ${serialBadge}
           ${card.locked && !opts.hideLock ? `<span class="lock-stamp" title="PC Locked">🔒</span>` : ""}
-          <div class="tcard-bottom">
+          <div class="tcard-bottom ${team.mono.length >= 3 ? "has-wide-mono" : ""}">
             <span class="tcard-mono ${monoCls}" style="color:#fff;">${esc(team.mono)}</span>
             <div class="tcard-namebox">
               ${nm.first ? `<span class="tcard-first">${esc(nm.first)}</span>` : ""}
@@ -929,10 +991,10 @@
       {
         kicker: "Step 1 of 3 • Core Loop",
         title: "Rip, Grade & Flip Your Way Up",
-        lead: "You start on Day 1 with $150 and a blank 138-player registry. Build your bankroll through smart buys, pulls, and timing.",
+        lead: "You start on Day 1 with $175 and a blank 202-player registry. Build your bankroll through smart buys, pulls, and timing.",
         body: `
           <ul class="intro-list">
-            <li><span class="intro-ico">📦</span><div><strong>Buy &amp; Rip Sealed Packs:</strong> Start with 2026 Heritage Blasters ($15), Chrome Hobby ($40), and Chrome Jumbo ($110). Commons rarely cover pack cost—hunt color parallels, On-Card Autos, and scarce numbered Game-Used Relics.</div></li>
+            <li><span class="intro-ico">📦</span><div><strong>Buy &amp; Rip Sealed Packs:</strong> 9 pack tiers from $5 Opening Day Value Packs up to $200 Cosmic &amp; Pristine and the $300 Vault Hit Box. Commons rarely cover pack cost—hunt color parallels, On-Card Autos, and scarce numbered Game-Used Relics.</div></li>
             <li><span class="intro-ico">💎</span><div><strong>Grade Selectively at PSA:</strong> Submit promising raw hits to PSA to chase Gem Mint 10 slabs (2.5x value). Watch out—PSA 7s and 8s can lose you money!</div></li>
             <li><span class="intro-ico">📈</span><div><strong>Play Daily Comps &amp; Trades:</strong> Tap <strong>Next Day →</strong> to shift player market comps, refresh the Trade Floor (match trader wants for fairer deals), and advance grading turnaround.</div></li>
           </ul>`
@@ -943,15 +1005,15 @@
         lead: "Selling at the right shop makes or breaks your bankroll. Set your active shop from Shops or directly inside your Binder.",
         body: `
           <ul class="intro-list">
-            <li><span class="intro-ico">🏪</span><div><strong>Raw Deal Card Shack:</strong> Always open for instant cash—at steep haircuts (58% on raw commons, 66% on parallels, Autos, Relics, and slabs).</div></li>
-            <li><span class="intro-ico">🏛</span><div><strong>The Museum Vault:</strong> Rejects cards under $20, but pays <strong>80%–88% comp</strong> on graded slabs, numbered /99 or rarer, Autos, Game-Used Relics, and HOF Legends.</div></li>
-            <li><span class="intro-ico">🎟</span><div><strong>Bay Area Card Show:</strong> Opens every 3rd day ($25 entry until Rank 4). Offers rotating <strong>110%–125% Buyer Bounties</strong> and undervalued singles ready to grade or flip.</div></li>
+            <li><span class="intro-ico">🏪</span><div><strong>Raw Deal Card Shack:</strong> Always open for instant cash—at stiff haircuts (62% on raw commons, 70% on parallels, Autos, Relics, and slabs).</div></li>
+            <li><span class="intro-ico">🏛</span><div><strong>The Museum Vault:</strong> Rejects cards under $20, but pays <strong>83%–90% comp</strong> on graded slabs, numbered /99 or rarer, Autos, Game-Used Relics, and HOF Legends.</div></li>
+            <li><span class="intro-ico">🎟</span><div><strong>Bay Area Card Show:</strong> Opens every 3rd day ($20 entry until Rank 4). Offers rotating <strong>110%–125% Buyer Bounties</strong> and undervalued singles ready to grade or flip.</div></li>
           </ul>`
       },
       {
         kicker: "Step 3 of 3 • How to Win",
         title: "Climb 10 Ranks & Hunt the 1/1 Grail",
-        lead: "Complete all 10 escalating Milestones—from Card Show Regular ($600 NW) to Immortal Curator ($3,000,000 NW, 138/138 registry, 25 PSA 10s, and a 1/1)—unlocking bigger perks at every tier.",
+        lead: "Complete all 10 escalating Milestones—from Card Show Regular ($600 NW) to Immortal Curator ($3,000,000 NW, 202/202 registry, 25 PSA 10s, and a 1/1)—unlocking bigger perks at every tier.",
         body: `
           <div class="intro-grail-teaser">
             <div class="intro-grail-mini">
@@ -1062,7 +1124,7 @@
     renderAll();
     openIntro(0);
     if (clearPhotos) fetchWikiImages(true);
-    toast("New game started — Day 1 ($150). Good luck!");
+    toast("New game started — Day 1 ($175). Good luck!");
   }
 
   // ---------- Render Functions ----------
@@ -1133,6 +1195,7 @@
       return `
         <div class="box" style="display:flex;flex-direction:column;justify-content:space-between;gap:10px;">
           <div>
+            ${pk.tierTag ? `<span class="pack-tier-pill ${pk.tierCls || ""}">${esc(pk.tierTag)}</span>` : ""}
             <div style="display:flex;justify-content:space-between;gap:6px;align-items:start;">
               <h3>${esc(pk.name)}</h3>
               <strong class="accent">${fmt(pk.price)}</strong>
@@ -1200,7 +1263,7 @@
           <span class="muted">Sealed packs reflect real hobby odds—commons rarely cover pack cost, so chase color, Autos, numbered Game-Used Relics, the 1/1 Ohtani Logoman Auto, grading, and show bounties.</span>
         </div>
       </div>
-      <div class="grid-4">${packCards}</div>
+      <div class="pack-grid">${packCards}</div>
       ${showSection}`;
   }
 
@@ -1265,7 +1328,7 @@
     const shopObj = D.SHOPS.find(s => s.id === state.shop);
     const chips = [
       ["all", "All"], ["pc", "PC Locked"], ["graded", "Graded"], ["raw", "Raw"],
-      ["rc", "2026 RC"], ["hof", "HOF"], ["relic", "Game-Used Relics"], ["hit", "Parallels/Autos"]
+      ["rc", "2026 RC"], ["prospect", "Prospects"], ["hof", "HOF"], ["relic", "Game-Used Relics"], ["hit", "Parallels/Autos"]
     ].map(([k, lbl]) => `<button class="chip ${filterTag === k ? "active" : ""}" data-filter="${k}">${lbl}</button>`).join("");
 
     const shopBtns = D.SHOPS.map(s =>
@@ -1277,6 +1340,7 @@
     if (filterTag === "graded") list = list.filter(c => c.grade);
     if (filterTag === "raw") list = list.filter(c => !c.grade);
     if (filterTag === "rc") list = list.filter(c => getPlayer(c.pid).tier === "rc");
+    if (filterTag === "prospect") list = list.filter(c => getPlayer(c.pid).tier === "prospect");
     if (filterTag === "hof") list = list.filter(c => getPlayer(c.pid).tier === "hof");
     if (filterTag === "relic") list = list.filter(c => getPar(c.parallel).relic);
     if (filterTag === "hit") list = list.filter(c => c.parallel !== "base" && !getPar(c.parallel).relic);
@@ -1382,7 +1446,7 @@
       <div class="section-head">
         <div>
           <h2>PSA Grading Desk</h2>
-          <span class="muted">$${fee}/card • ${days}-day turnaround • Odds: PSA 7 (12%, 0.75x) • PSA 8 (28%, 0.95x) • PSA 9 (40%, 1.35x) • PSA 10 (20%, 2.5x)</span>
+          <span class="muted">$${fee}/card • ${days}-day turnaround • Odds: PSA 7 (8%, 0.78x) • PSA 8 (22%, 1.0x) • PSA 9 (45%, 1.4x) • PSA 10 (25%, 2.6x)</span>
         </div>
         <span class="tag tag-hof">Slots: ${state.grading.length} / ${cap}</span>
       </div>
@@ -1400,7 +1464,7 @@
       const pickedCards = tr.pickedIds.map(id => state.binder.find(c => c.id === id)).filter(Boolean);
       const pickedVal = pickedCards.reduce((s, c) => s + getCardValue(c), 0);
       const wantsMet = pickedCards.some(c => matchesTag(c, tr.want));
-      const effMult = wantsMet ? 0.98 : tr.greed;
+      const effMult = wantsMet ? 0.96 : tr.greed;
       const required = Math.round(offerVal * effMult);
       const playerTotal = pickedVal + tr.cashDelta;
       const ratio = required > 0 ? Math.min(100, Math.round((playerTotal / required) * 100)) : 0;
@@ -1419,7 +1483,7 @@
           <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
             <div>
               <h3 style="margin:0;">${esc(tr.trader)}</h3>
-              <span class="small muted">Wants: <strong>${esc(tr.wantLabel)}</strong> (${wantsMet ? `<span class="good">Want matched! 98% ask</span>` : `Asks ${Math.round(tr.greed * 100)}%`})</span>
+              <span class="small muted">Wants: <strong>${esc(tr.wantLabel)}</strong> (${wantsMet ? `<span class="good">Want matched! 96% ask</span>` : `Asks ${Math.round(tr.greed * 100)}%`})</span>
             </div>
             <span class="tag ${tr.done ? "tag-open" : ""}">${tr.done ? "Completed" : `Offers ${fmt(offerVal)}`}</span>
           </div>
@@ -1455,7 +1519,7 @@
       <div class="section-head">
         <div>
           <h2>Trade Floor — Day ${state.day}</h2>
-          <span class="muted">NPCs demand 5%–15% in their favor unless you include a card matching their want tag. Offers refresh each day.</span>
+          <span class="muted">NPCs ask 3%–10% in their favor unless you include a card matching their want tag. Offers refresh each day.</span>
         </div>
       </div>
       <div class="grid-3" style="grid-template-columns:repeat(auto-fit,minmax(310px,1fr));">${cardsHtml}</div>`;
@@ -1493,12 +1557,14 @@
       ["star", `Stars & Vets (${PLAYERS.filter(p => p.tier === "star").length})`],
       ["rc", `2026 RC (${PLAYERS.filter(p => p.tier === "rc").length})`],
       ["rc_late", `Late-Call RC (${PLAYERS.filter(p => p.lateRc).length})`],
+      ["prospect", `Prospects (${PLAYERS.filter(p => p.tier === "prospect").length})`],
       ["hof", `HOF & Legends (${PLAYERS.filter(p => p.tier === "hof").length})`]
     ].map(([k, lbl]) => `<button class="chip ${regFilter === k ? "active" : ""}" data-reg-filter="${k}">${lbl}</button>`).join("");
 
     const tiers = [
       ["star", "Stars & Veterans"],
       ["rc", "2026 Rookie Class (Series 1, Chrome & Update)"],
+      ["prospect", "Top Prospects (Bowman Chrome & Museum)"],
       ["hof", "Legends & Hall of Famers"]
     ];
     const qLower = regSearch.trim().toLowerCase();
@@ -1510,6 +1576,7 @@
       if (regFilter === "star" && tier !== "star") tierPlayers = [];
       if (regFilter === "rc" && tier !== "rc") tierPlayers = [];
       if (regFilter === "rc_late") tierPlayers = tierPlayers.filter(p => p.lateRc);
+      if (regFilter === "prospect" && tier !== "prospect") tierPlayers = [];
       if (regFilter === "hof" && tier !== "hof") tierPlayers = [];
       if (qLower) tierPlayers = tierPlayers.filter(p => matchesSearch(p, qLower));
       if (!tierPlayers.length) return "";
@@ -1556,7 +1623,7 @@
       <div class="box danger-zone">
         <div>
           <h3 style="margin:0 0 2px;color:var(--bad);">Start New Game</h3>
-          <div class="small muted">Wipe your entire save—cash, cards, milestones, and 1/1 Logoman status—and restart from Day 1 ($150).</div>
+          <div class="small muted">Wipe your entire save—cash, cards, milestones, and 1/1 Logoman status—and restart from Day 1 ($175).</div>
         </div>
         <button class="btn btn-danger" id="btn-reset-zone">↺ Reset Everything / New Game</button>
       </div>`;
@@ -1792,7 +1859,7 @@
     const offerVal = tr.offerCards.reduce((s, c) => s + getCardValue(c), 0);
     const pickedVal = picked.reduce((s, c) => s + getCardValue(c), 0);
     const wantsMet = picked.some(c => matchesTag(c, tr.want));
-    const required = Math.round(offerVal * (wantsMet ? 0.98 : tr.greed));
+    const required = Math.round(offerVal * (wantsMet ? 0.96 : tr.greed));
     const total = pickedVal + tr.cashDelta;
     if (total < required) return;
     if (tr.cashDelta > 0 && state.cash < tr.cashDelta) return;

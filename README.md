@@ -1,28 +1,29 @@
-# Rip & Flip (v3.1)
+# Rip & Flip (v4)
 
-Rip & Flip is a baseball card hobby simulator featuring 138 real MLB stars, 2026 rookies, and Hall of Famers, sealed pack ripping, numbered parallels, authentic Game-Used Memorabilia relics, the once-per-game **1/1 Shohei Ohtani Logoman Auto**, PSA grading, daily trades, three shops—including Raw Deal Card Shack—and 10 escalating Milestones.
+Rip & Flip is a baseball card hobby simulator featuring **202 real MLB stars, 2026 rookies, Bowman Chrome prospects, and Hall of Famers**, **9 sealed pack tiers ($5–$300)**, numbered parallels, authentic Game-Used Memorabilia relics, the once-per-game **1/1 Shohei Ohtani Logoman Auto**, PSA grading, daily trades, three shops—including Raw Deal Card Shack—and 10 escalating Milestones.
 
-## What's New in v3
+## What's New in v4
 
-- **3-Step Onboarding Guide:** Opens automatically on new saves (and anytime via `?` in the header), explaining the core loop, all three Bay Area shops, how to climb the 10 Milestones, and teasing the **1/1 Shohei Ohtani Logoman Auto**.
-- **10 Milestones (Added #6–#10):** Scales from *Card Show Regular* (`$600` NW) through *Grading Shark* (`$200k`), *Vault Partner* (`$450k`), *Show Floor Mogul* (`$900k`), *Cooperstown Archivist* (`$1.75M`), and *Immortal Curator* (`$3M` NW, 138/138 registry, 25 PSA 10s, and a 1/1)—with live perks (cheaper/faster/larger PSA grading, 88% Museum Vault payouts, 6 Card Show singles, 14% Vault Box relic odds, and a Platinum Holographic binder theme).
-- **1/1 Shohei Ohtani Logoman Auto:** Royal-flush rarity in sealed packs (1 in ~40,000 Heritage, ~16,667 Chrome Hobby, ~5,556 Chrome Jumbo, ~8,333 Vault Hit Boxes) and strictly capped at **one copy per save**. Auto-locked in your PC with a dedicated pull celebration modal. Includes the bundled horizontal **Topps Dynasty Black** card photo at `assets/ohtani-logoman-auto.jpg` (998×716), displayed in landscape framing across the intro teaser, pull celebration modal, Card Inspector, Binder, and horizontal PSA slabs.
-- **High-Friction New Game / Reset:** Available from both the header (`↺ New Game`) and the Registry Danger Zone card. Displays a summary of what will be deleted (plus an extra alert for the 1/1 Ohtani, PSA 10s, and Relics) and requires both a confirmation checkbox and typing `RESET` to wipe and restart.
-
-## Files Included
-
-- `index.html` — App shell, tabs, onboarding modal, grail celebration modal, high-friction reset modal, and HUD.
-- `style.css` — Responsive dark/light UI, 2026 vertical-rail card design, Game-Used Relic swatches, 1/1 Logoman Auto frame, and Platinum theme.
-- `players.js` — 138-player database, 32 team palettes, parallels, Game-Used Relics, 1/1 Ohtani config, pack odds, shops, traders, and 10 Milestones.
-- `app.js` — Core simulation (migrates v1/v2 saves), once-per-game 1/1 Ohtani guard, dynamic perk hooks, onboarding, reset friction, and 2-stage Wikipedia portrait caching.
-- `assets/ohtani-logoman-auto.jpg` — Bundled 1/1 Shohei Ohtani Topps Dynasty Black Logoman Auto image (plus `assets/README.txt`).
+- **Fixed Card Border Layout Bug:** Replaced `padding: 2.8cqw` (which resolved against the viewport width on the container element itself, creating thick empty borders on desktop) with a crisp `3px` rim so player photos fill the card frame cleanly across desktop and mobile. Also tightened team monogram / name clearance and introduced the cyan `1ST` prospect shield.
+- **9 Pack Tiers ($5 to $300):** Kept the exact names and descriptions for `$15` (*2026 Heritage Blaster Pack*), `$40` (*2026 Topps Chrome Hobby Pack*), `$110` (*2026 Chrome Jumbo Pack*), and `$300` (*Cooperstown & Vault Hit Box*), and added five authentic new tiers:
+  - `$5` — **2026 Opening Day Value Pack** (3 cards)
+  - `$10` — **2026 Stadium Club Pack** (4 cards)
+  - `$25` — **2026 Bowman Chrome Pack** (5 cards, prospect-heavy)
+  - `$75` — **2026 Bowman's Best Pack** (5 cards)
+  - `$200` — **2026 Cosmic & Pristine Mini Box** (3 cards, no filler commons)
+- **202-Player Expanded Roster:** Preserved all 138 v3.1 players (IDs `1–138`), enriched 7 existing legends/stars with Museum Collection and Bowman Chrome card numbers, and added **64 new players** from `topps_2026_players_expanded.json` (17 stars/veterans, 14 Bowman Chrome Prospects with a new `1ST` badge/filter/bounty/*Bowman Ben* trader, and 33 HOF/Legends). Added `OAK` (*Oakland Athletics*) palette.
+- **Slightly Easier (Still Challenging) Odds & Economy:**
+  - Base common rate dropped `73.5%` → `66.5%` on Chrome (boosting Refractors, color, Autos, Red `/5`, and Superfractor `1/1`s).
+  - Relic drop rates roughly doubled across sealed tiers (with `22%` on the `$300` Vault Hit Box at Rank 9) and slightly richer rare-swatch mix.
+  - `1/1` Shohei Ohtani Logoman Auto odds brought down to ~1 in 125,000 (`$5`) up to ~1 in 2,222 (`$300` Vault Hit Box), still strictly capped at **one copy per save**.
+  - Starting cash `$175`, PSA grading `$30` (`$18` at Rank 6) with kinder grade odds (`25%` PSA 10 @ `2.6x`), Raw Deal `62%/70%`, Museum Vault `83%/86%/90%`, Card Show `$20` entry & `72%–86%` singles, and NPC trade ask `103%–110%` (`96%` when want matched).
 
 ## Push Update to GitHub
 
 ```bash
-unzip -o ~/Downloads/rip-and-flip-v3.1.zip -d ~/Documents/rip-and-flip
+unzip -o ~/Downloads/rip-and-flip-v4.zip -d ~/Documents/rip-and-flip
 cd ~/Documents/rip-and-flip
 git add index.html style.css players.js app.js README.md assets/
-git commit -m "Rip & Flip v3.1: bundle 1/1 Ohtani Logoman Auto image + landscape frame"
+git commit -m "Rip & Flip v4: fix card borders, 9 pack tiers, 202 players, tuned odds"
 git push
 ```
